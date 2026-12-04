@@ -1971,7 +1971,7 @@ body:not(.on-login) .x13-pie3d .fg.on{transform:translate(var(--tx),var(--ty))}
 /* palavra-chave na importação do Obter Crédito */
 .lec-kw{display:flex;gap:8px;align-items:center;flex:1;min-width:260px}.lec-kw input{flex:1;min-width:200px;padding:9px 10px;border:1px solid #C5D2E0;border-radius:9px;font:inherit}
 
-</style>
+#btn-auditoria,#btn-config{display:none!important}</style>
 
 <script>
 /* DEMONSTRAÇÃO: servidor simulado no próprio navegador, com dados fictícios. Nada sai deste computador. */
@@ -2675,7 +2675,7 @@ function x13Rail(){
     ['sib','SIB','k-sib',()=>x13Mod('sib'),!!id&&ui.tab13==='sib'&&!side,geral&&ui.mod==='sib'],
     ['ater','ATER','k-ater',()=>x13Mod('ater'),!!id&&ui.tab13==='ater'&&!side,geral&&ui.mod==='ater'],
     ['file','Relatórios','',()=>reportsModal(id||null),false,false]];
-  const R=L.filter(x=>x[0]!=='pag');if(ui.ro){const u1=()=>ui.f.uf.length===1?ui.f.uf[0]:undefined;if(sess.admin)R.push(['plus','Incluir imóveis','',()=>admIncluir(u1()),false,false]);R.push(['users','Usuários','',clk('btn-usuarios'),false,false],['shield','Auditoria','',clk('btn-auditoria'),false,false],['cog','API Obter Crédito','',clk('btn-config'),false,false])}else R.push(['plus','Carregar do Obter Crédito','',()=>lecEstado(),false,false]);
+  const R=L.filter(x=>x[0]!=='pag');if(ui.ro){const u1=()=>ui.f.uf.length===1?ui.f.uf[0]:undefined;if(sess.admin)R.push(['plus','Incluir imóveis','',()=>admIncluir(u1()),false,false]);R.push(['users','Usuários','',clk('btn-usuarios'),false,false])}else R.push(['plus','Carregar do Obter Crédito','',()=>lecEstado(),false,false]);
   const A3=k=>X13ART[k]?'<span class="x13-t3 t3-'+k+'">'+x13Art(k)+'</span>':'';
   const nodes=[];R.forEach(([ic,t,k,fn,on,cur],i)=>{const k3=null;const b=h('button',{type:'button',class:'x13-ri '+k+(k3?' x13-r3':'')+(on?' on':'')+(cur?' cur':''),'aria-label':t,title:t});b.innerHTML=(k3?A3(k3[1]):x13i(ic,22))+'<span>'+t+'</span>';b.addEventListener('click',fn);
     if(ic==='sib'||ic==='file')nodes.push(h('i',{class:'x13-rsep','aria-hidden':'true'}));nodes.push(b)});
@@ -2686,7 +2686,7 @@ function x13Rail(){
 function x13Mais(){
   const id=x13Imv(),clk=i=>()=>{const b=document.getElementById(i);if(b&&!b.hidden){sh.remove();b.click()}};
   const it=[['file','Relatórios (PDF)',()=>{sh.remove();reportsModal(id||null)}],['sync','Atualizar dados',clk('btn-refresh')]];
-  if(!ui.ro)it.push(['plus','Carregar do Obter Crédito',()=>{sh.remove();lecEstado()}]);if(ui.ro){if(sess.admin)it.push(['plus','Incluir imóveis',()=>{sh.remove();admIncluir(ui.f.uf.length===1?ui.f.uf[0]:undefined)}]);it.push(['users','Usuários e senhas',clk('btn-usuarios')],['shield','Auditoria',clk('btn-auditoria')],['cog','API Obter Crédito',clk('btn-config')],['down','Backup no servidor',clk('btn-backup')])}
+  if(!ui.ro)it.push(['plus','Carregar do Obter Crédito',()=>{sh.remove();lecEstado()}]);if(ui.ro){if(sess.admin)it.push(['plus','Incluir imóveis',()=>{sh.remove();admIncluir(ui.f.uf.length===1?ui.f.uf[0]:undefined)}]);it.push(['users','Usuários e senhas',clk('btn-usuarios')],['down','Backup no servidor',clk('btn-backup')])}
   it.push(['out','Sair',clk('btn-logout'),'d']);
   const sh=h('div',{class:'x13-sheet'},h('div',null,h('div',{class:'g'}),...it.map(([ic,t,fn,c])=>{const b=h('button',{type:'button',class:c||''});b.innerHTML=x13i(ic,20)+t;b.addEventListener('click',fn);return b}),(()=>{const c=h('button',{type:'button',text:'Cancelar',style:'justify-content:center;border:1px solid var(--line);border-radius:12px;margin-top:8px'});c.addEventListener('click',()=>sh.remove());return c})()));
   sh.addEventListener('click',e=>{if(e.target===sh)sh.remove()});document.body.append(sh);
