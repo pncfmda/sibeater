@@ -1973,6 +1973,7 @@ body:not(.on-login) .x13-pie3d .fg.on{transform:translate(var(--tx),var(--ty))}
 
 </style>
 
+<style>#btn-manual{width:34px;height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}#btn-manual svg{width:18px;height:18px;display:block}body .foot a.foot-man{display:inline-flex;align-items:center;gap:7px;color:#E8F0FF;font-weight:700;text-decoration:none}body .foot a.foot-man:hover{text-decoration:underline}</style>
 </head>
 <body>
 <div id="printarea"></div><div id="modalhost"></div>
@@ -1992,6 +1993,7 @@ body:not(.on-login) .x13-pie3d .fg.on{transform:translate(var(--tx),var(--ty))}
       <span class="pill info" id="who" hidden></span>
       </div>
       <div class="status" id="status" aria-live="polite"><span class="dot"></span><span>Conectando…</span></div>
+      <a class="btn small" id="btn-manual" href="manual-sistema-sib-ater.pdf" target="_blank" rel="noopener" title="Manual do sistema (PDF)" aria-label="Manual do sistema (PDF)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.5A1.5 1.5 0 013.5 4H9a3 3 0 013 3v13a2.5 2.5 0 00-2.5-2.5H3.5A1.5 1.5 0 012 16z"/><path d="M22 5.5A1.5 1.5 0 0020.5 4H15a3 3 0 00-3 3v13a2.5 2.5 0 012.5-2.5h6a1.5 1.5 0 001.5-1.5z"/></svg></a>
       <button class="btn small" id="btn-refresh" hidden>Atualizar</button>
       <button class="btn small" id="btn-logout" hidden>Sair</button>
     </div>
@@ -2005,7 +2007,7 @@ body:not(.on-login) .x13-pie3d .fg.on{transform:translate(var(--tx),var(--ty))}
     <nav class="side" id="side" aria-label="Imóveis"></nav>
     <main id="main"></main>
   </div>
-  <footer class="foot"><span class="foot-prog"><svg class="foot-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6M9 11h.01M15 11h.01"/></svg>Programa Nacional de Crédito Fundiário · NSM-SIB/ATER</span><span class="foot-mail"><svg class="foot-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>nsm.sibater@mda.gov.br</span><span class="foot-warn"><svg class="foot-alert" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>Uso restrito às Unidades Estaduais executoras do PNCF.</span></footer>
+  <footer class="foot"><span class="foot-prog"><svg class="foot-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6M9 11h.01M15 11h.01"/></svg>Programa Nacional de Crédito Fundiário · NSM-SIB/ATER</span><span class="foot-mail"><svg class="foot-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>nsm.sibater@mda.gov.br</span><span class="foot-man-wrap"><a class="foot-man" href="manual-sistema-sib-ater.pdf" target="_blank" rel="noopener"><svg class="foot-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.5A1.5 1.5 0 013.5 4H9a3 3 0 013 3v13a2.5 2.5 0 00-2.5-2.5H3.5A1.5 1.5 0 012 16z"/><path d="M22 5.5A1.5 1.5 0 0020.5 4H15a3 3 0 00-3 3v13a2.5 2.5 0 012.5-2.5h6a1.5 1.5 0 001.5-1.5z"/></svg>Manual do sistema</a></span><span class="foot-warn"><svg class="foot-alert" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>Uso restrito às Unidades Estaduais executoras do PNCF.</span></footer>
 </div>
 
 <nav id="bnav" aria-label="Navegação"></nav>
