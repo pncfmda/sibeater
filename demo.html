@@ -6216,17 +6216,6 @@ async function configModal(){
     h('p',{class:'hint2',text:'Consulta direta, sem intermediários: o CPF e os dados não passam por serviços de terceiros. Endereços http:// só funcionam quando a página é aberta pelo programa (exe) ou como arquivo no computador.'})));
 }
 function copiaTxt(t){const fb=()=>{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();try{document.execCommand('copy')}catch(e){}a.remove()};try{if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t).catch(fb)}catch(e){}fb();return Promise.resolve()}
-function accBloco(st,chamar,draw){
-  const wrap=h('details',{class:'acc-bloco',style:'border:1px solid var(--line,#d9e2dc);border-radius:10px;padding:8px 10px;margin:8px 0 0'});
-  const ta=h('textarea',{rows:5,placeholder:'Cole aqui a lista (usuário, tab, senha — uma por linha), como sai do botão “Copiar tudo” da página de acessos',style:'width:100%;font:12px Consolas,monospace;border:1px solid var(--line,#ccd);border-radius:8px;padding:6px'});
-  const lb=h('input',{type:'checkbox'}),res=h('p',{class:'hint2',text:''});
-  const go=h('button',{class:'btn small primary',type:'button',text:'Importar',onclick:async()=>{
-    if(!ta.value.trim()){res.textContent='Cole a lista antes.';return}
-    res.textContent='Conferindo as senhas… (pode levar alguns segundos)';go.disabled=true;
-    const j=await chamar('acessoImportar',{linhas:ta.value,liberar:lb.checked});go.disabled=false;
-    if(j){ta.value='';st.msg=j.importados+' senha(s) importada(s)'+(j.erradas&&j.erradas.length?' · não conferem com a senha atual: '+j.erradas.join(', '):'')+(j.desconhecidas&&j.desconhecidas.length?' · usuário não existe: '+j.desconhecidas.join(', '):'')+'.';draw()}else{res.textContent=st.msg||'Não foi possível importar.';draw()}}});
-  wrap.append(h('summary',{style:'cursor:pointer;font-weight:700'},'Importar senhas já entregues'),h('p',{class:'hint2',text:'Para os usuários que já existem: o sistema só guarda a senha se ela conferir com a senha atual do usuário. Depois disso, o botão “Copiar senha” passa a funcionar para eles.'}),ta,h('label',{class:'inl'},lb,' Marcar estes também como Liberado'),h('div',{class:'rowtools keep'},go,h('a',{class:'btn small',href:'acessos-ute-uge.html',target:'_blank',rel:'noopener',text:'Abrir a lista antiga'})),res);
-  return wrap}
 async function usuariosModal(){
   if(!ui.ro||!sess.code)return;
   const st={lista:[],edit:null,msg:'',busy:true};
@@ -6259,8 +6248,7 @@ async function usuariosModal(){
       h('p',{class:'hint2',text:'Cada estado tem um usuário (sigla) com a senha que você definiu. O usuário não troca a senha: só você altera, bloqueia ou exclui. Um estado pode ter um usuário por unidade (UTE e UGE): cada unidade vê só os imóveis que ela cadastrou, e o CPF continua único em todo o estado. Os usuários já existentes são da UTE. e as gravações de cada perfil aparecem na Auditoria.'}),
       msg,st.busy&&!st.lista.length?h('p',{class:'hint2',text:'Carregando…'}):h('div',{class:'scroll'},h('table',{class:'lote-tab'},h('thead',null,h('tr',null,['Usuário','Estado','Nome','Situação','Liberado','Ações'].map(t=>h('th',{text:t})))),h('tbody',null,...linhas))),
       h('h3',{text:'Novo usuário',style:'margin:8px 0 0;font-size:14px'}),
-      h('div',{class:'mrow'},h('label',null,'Usuário',nl),h('label',null,'Estado',nu),h('label',null,'Unidade',nun),h('label',null,'Nome',nn),h('label',null,'Senha',h('div',{class:'ofc'},ns,h('button',{class:'btn small',type:'button',text:'Gerar',onclick:()=>{ns.value=senhaAleatoria()}}))),criar),
-      accBloco(st,chamar,draw)].filter(Boolean));
+      h('div',{class:'mrow'},h('label',null,'Usuário',nl),h('label',null,'Estado',nu),h('label',null,'Unidade',nun),h('label',null,'Nome',nn),h('label',null,'Senha',h('div',{class:'ofc'},ns,h('button',{class:'btn small',type:'button',text:'Gerar',onclick:()=>{ns.value=senhaAleatoria()}}))),criar)].filter(Boolean));
   };
   openModal('Usuários e senhas',body);draw();
   await chamar('acessosLer');if(!st.lista.length)await chamar('usuarios');draw();
