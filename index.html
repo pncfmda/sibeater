@@ -6190,12 +6190,16 @@ async function configModal(){
   if(!ui.ro||!sess.code)return;
   const base=h('input',{type:'text',value:lecBase(),'aria-label':'Endereço da API do Obter Crédito',style:'min-width:300px'});
   const msg=h('p',{class:'hint2',text:''});
-  const grava=async(v)=>{msg.textContent='Salvando…';try{const j=await api({action:'configSalvar',code:sess.code,lecom:v});if(j.ok){sess.lecom=j.lecom||'';base.value=lecBase();msg.textContent='Salvo para todos os estados. Vale na próxima vez que cada usuário entrar ou atualizar.'}else msg.textContent=j.err==='sessao'?'Sessão expirada. Entre novamente.':(j.err||'Não foi possível salvar.')}catch(e){msg.textContent=e.message||'Sem conexão.'}};
+  const antEl=h('div',{class:'hint2',style:'margin:2px 0 6px'});
+  const desAnt=()=>{const a=String(sess.lecomAnt||'').replace(/\/+$/,'');antEl.replaceChildren();if(!a||a===lecBase()){antEl.append(h('span',{text:'Endereço anterior: nenhum guardado ainda (aparece aqui depois da primeira troca).'}));return}
+    antEl.append(h('span',{text:'Endereço anterior (guardado): '}),h('b',{class:'mono',text:a,style:'font-family:Consolas,monospace;user-select:all'}),' ',h('button',{class:'btn small',type:'button',text:'Voltar para este',onclick:()=>{base.value=a;grava(a)}}))};
+  const grava=async(v)=>{msg.textContent='Salvando…';try{const novo=(v||LEC_DEF).replace(/\/+$/,''),atual=lecBase();const j=await api({action:'configSalvar',code:sess.code,lecom:v,ant:atual!==novo?atual:''});if(j.ok){sess.lecom=j.lecom||'';sess.lecomAnt=j.lecomAnt||sess.lecomAnt||'';base.value=lecBase();desAnt();msg.textContent='Salvo para todos os estados. Vale na próxima vez que cada usuário entrar ou atualizar.'}else msg.textContent=j.err==='sessao'?'Sessão expirada. Entre novamente.':(j.err||'Não foi possível salvar.')}catch(e){msg.textContent=e.message||'Sem conexão.'}};
   openModal('Configurações · API do Obter Crédito',h('div',{class:'mbody'},
     h('p',{class:'hint',text:'Endereço usado por todos os estados na consulta de beneficiário pelo CPF. Só o administrador altera.'}),
     h('div',{class:'rowtools keep'},base,h('button',{class:'btn small primary',type:'button',text:'Salvar endereço',onclick:()=>grava(base.value.trim())}),h('button',{class:'btn small',type:'button',text:'Voltar ao padrão',onclick:()=>grava('')})),
-    msg,
+    msg,antEl,
     h('p',{class:'hint2',text:'Consulta direta, sem intermediários: o CPF e os dados não passam por serviços de terceiros. Endereços http:// só funcionam quando a página é aberta pelo programa (exe) ou como arquivo no computador.'})));
+  desAnt();
 }
 function copiaTxt(t){const fb=()=>{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();try{document.execCommand('copy')}catch(e){}a.remove()};try{if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t).catch(fb)}catch(e){}fb();return Promise.resolve()}
 async function usuariosModal(){
@@ -6555,7 +6559,7 @@ async function enter(cred,manter){   // cred: {usuario,senha} para entrar, ou a 
   try{
     const j=typeof cred==='string'?await api({action:'resume',code:cred}):await api({action:'login',usuario:cred.usuario,senha:cred.senha});
     if(!j.ok){setStatus('err','Não entrou');if(!ui.login){ui.login=true;render()}try{sessionStorage.removeItem('pncf.sess')}catch(e){}return /^(Código inválido|Estado inválido)/.test(j.err||'')?'O script do Google está desatualizado: cole o novo Code.gs e publique uma nova versão da implantação.':j.err==='sessao'?'Sessão encerrada. Entre novamente.':(j.err||'Não foi possível entrar')}
-    const code=j.token||cred; sess.login=j.usuario&&j.usuario.login||''; sess.lecom=(j.cfg&&j.cfg.lecom)||'';
+    const code=j.token||cred; sess.login=j.usuario&&j.usuario.login||''; sess.lecom=(j.cfg&&j.cfg.lecom)||'';sess.lecomAnt=(j.cfg&&j.cfg.lecomAnt)||'';
     COLS.forEach(c=>{S[c]={}}); dirtyI.clear(); delI.clear(); hydrating.clear(); sess.vs={}; ui.trPrev={}; dv++;
     if(j.admin){
       sess.admin=true;ui.ro=true;ui.uf=null;sess.uf=null; ui.g.dim='estado'; sess.ufs=j.ufs||[]; sess.code=code; const all=j.all||{};
