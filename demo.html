@@ -6572,8 +6572,10 @@ async function migrarLegado(uf,code){
   const f=await api({action:'finishMigration',uf,code});
   if(!f.ok)throw new Error(f.err||'Falha ao concluir a atualização.');
 }
-async function enter(cred,manter){   // cred: {usuario,senha} para entrar, ou a chave da sessão (texto) para retomar/atualizar
-  setStatus('busy','Entrando…');
+let atuPer=(()=>{const v=parseFloat(store('pncf.atuper'));return v>300&&v<30000?v:2500})();   // tempo típico da atualização (aprende com as últimas)
+async function enter(cred,manter,barra){   // barra: mostra a barra de progresso com tempo previsto (só no botão Atualizar); cred: {usuario,senha} para entrar, ou a chave da sessão (texto) para retomar/atualizar
+  const tAtu=performance.now();
+  if(barra)setStatus('busy','Atualizando…',atuPer);else setStatus('busy','Entrando…');
   try{
     const j=typeof cred==='string'?await api({action:'resume',code:cred}):await api({action:'login',usuario:cred.usuario,senha:cred.senha});
     if(!j.ok){setStatus('err','Não entrou');if(!ui.login){ui.login=true;render()}try{sessionStorage.removeItem('pncf.sess')}catch(e){}return /^(Código inválido|Estado inválido)/.test(j.err||'')?'O script do Google está desatualizado: cole o novo Code.gs e publique uma nova versão da implantação.':j.err==='sessao'?'Sessão encerrada. Entre novamente.':(j.err||'Não foi possível entrar')}
@@ -6606,6 +6608,7 @@ async function enter(cred,manter){   // cred: {usuario,senha} para entrar, ou a 
     document.getElementById('who').textContent=(j.admin?'Órgão Gestor':'Estado: '+j.uf+(UF_EXTRAS[j.uf]?' · RIDE: '+UF_EXTRAS[j.uf].join(', '):''))+(sess.login&&sess.login!==j.uf?' · '+sess.login:'');
     document.getElementById('banner').replaceChildren();
     const vw0=ui.view,y0=window.scrollY;
+    if(barra){const d=performance.now()-tAtu;if(d>150){atuPer=Math.round(atuPer*.6+d*.4);store('pncf.atuper',String(atuPer))}}
     ui.login=false; ui.view=(manter&&vw0&&vw0!=='geral'&&S.imoveis[vw0])?vw0:'geral'; setStatus('ok','Conectado'); render(); if(manter&&ui.view===vw0)window.scrollTo(0,y0); return null;
   }catch(e){setStatus('err','Sem conexão');if(!ui.login){ui.login=true;render()}return e.message||'Falha de conexão'}
 }
@@ -6664,7 +6667,7 @@ async function autoAtualiza(){
     else if(antes!==Object.keys(S.imoveis).filter(k=>!S.imoveis[k]._tmp).sort().join())toast('A lista de imóveis foi atualizada pelo administrador.')
   }catch(e){}}
 setInterval(autoAtualiza,60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')autoAtualiza()});
-document.getElementById('btn-refresh').addEventListener('click',()=>guardaSaida(async()=>{if(sess.code){const e=await enter(sess.code,true);if(e)toast(e)}},'Atualizar'));
+document.getElementById('btn-refresh').addEventListener('click',()=>guardaSaida(async()=>{if(sess.code){const e=await enter(sess.code,true,!sess.admin);if(e)toast(e)}},'Atualizar'));
 ui.loaded=true; ui.login=true; setStatus('ok','Desconectado');
 (async()=>{
   let ss=null; try{ss=JSON.parse(sessionStorage.getItem('pncf.sess')||'null')}catch(e){}
