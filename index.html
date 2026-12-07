@@ -6185,14 +6185,17 @@ async function configModal(){
     msg,
     h('p',{class:'hint2',text:'Consulta direta, sem intermediários: o CPF e os dados não passam por serviços de terceiros. Endereços http:// só funcionam quando a página é aberta pelo programa (exe) ou como arquivo no computador.'})));
 }
-function accBloco(){
-  const wrap=h('div',{class:'acc-bloco',style:'border:1px solid var(--line,#d9e2dc);border-radius:10px;padding:8px 10px;margin:0 0 6px'});
-  const fr=h('div',{style:'display:none;margin-top:8px'});
-  const bt=h('button',{class:'btn small primary',type:'button',text:'Abrir aqui dentro'});
-  const nova=h('button',{class:'btn small',type:'button',text:'Abrir em nova aba',onclick:()=>window.open('acessos-ute-uge.html','_blank','noopener')});
-  let on=false;
-  bt.addEventListener('click',()=>{on=!on;if(on){fr.replaceChildren(h('iframe',{src:'acessos-ute-uge.html',title:'Acessos das UTEs e UGEs',style:'width:100%;height:68vh;border:1px solid #ccd;border-radius:8px;background:#fff'}));fr.style.display='block';bt.textContent='Fechar'}else{fr.replaceChildren();fr.style.display='none';bt.textContent='Abrir aqui dentro'}});
-  wrap.append(h('div',{class:'ofc',style:'align-items:center;gap:8px;flex-wrap:wrap'},h('b',{text:'Acessos das UTEs e UGEs'}),h('span',{class:'hint2',style:'flex:1;min-width:180px',text:'Lista de usuários e senhas entregues, com o controle “Liberado” de cada estado (protegida por senha).'}),bt,nova),fr);
+function copiaTxt(t){const fb=()=>{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();try{document.execCommand('copy')}catch(e){}a.remove()};try{if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t).catch(fb)}catch(e){}fb();return Promise.resolve()}
+function accBloco(st,chamar,draw){
+  const wrap=h('details',{class:'acc-bloco',style:'border:1px solid var(--line,#d9e2dc);border-radius:10px;padding:8px 10px;margin:8px 0 0'});
+  const ta=h('textarea',{rows:5,placeholder:'Cole aqui a lista (usuário, tab, senha — uma por linha), como sai do botão “Copiar tudo” da página de acessos',style:'width:100%;font:12px Consolas,monospace;border:1px solid var(--line,#ccd);border-radius:8px;padding:6px'});
+  const lb=h('input',{type:'checkbox'}),res=h('p',{class:'hint2',text:''});
+  const go=h('button',{class:'btn small primary',type:'button',text:'Importar',onclick:async()=>{
+    if(!ta.value.trim()){res.textContent='Cole a lista antes.';return}
+    res.textContent='Conferindo as senhas… (pode levar alguns segundos)';go.disabled=true;
+    const j=await chamar('acessoImportar',{linhas:ta.value,liberar:lb.checked});go.disabled=false;
+    if(j){ta.value='';st.msg=j.importados+' senha(s) importada(s)'+(j.erradas&&j.erradas.length?' · não conferem com a senha atual: '+j.erradas.join(', '):'')+(j.desconhecidas&&j.desconhecidas.length?' · usuário não existe: '+j.desconhecidas.join(', '):'')+'.';draw()}else{res.textContent=st.msg||'Não foi possível importar.';draw()}}});
+  wrap.append(h('summary',{style:'cursor:pointer;font-weight:700'},'Importar senhas já entregues'),h('p',{class:'hint2',text:'Para os usuários que já existem: o sistema só guarda a senha se ela conferir com a senha atual do usuário. Depois disso, o botão “Copiar senha” passa a funcionar para eles.'}),ta,h('label',{class:'inl'},lb,' Marcar estes também como Liberado'),h('div',{class:'rowtools keep'},go,h('a',{class:'btn small',href:'acessos-ute-uge.html',target:'_blank',rel:'noopener',text:'Abrir a lista antiga'})),res);
   return wrap}
 async function usuariosModal(){
   if(!ui.ro||!sess.code)return;
@@ -6204,12 +6207,15 @@ async function usuariosModal(){
     const linhas=st.lista.map(u=>{
       const ed=st.edit===u.login,pw=h('input',{type:'text',placeholder:'Nova senha','aria-label':'Nova senha de '+u.login,autocomplete:'off'});
       const acoes=ed?h('div',{class:'ofc'},pw,h('button',{class:'btn small',type:'button',text:'Gerar',onclick:()=>{pw.value=senhaAleatoria()}}),
-          h('button',{class:'btn small primary',type:'button',text:'Salvar',onclick:async()=>{if(pw.value.length<6){st.msg='A senha deve ter ao menos 6 caracteres.';draw();return}const sen=pw.value;st.msg='';const j=await chamar('usuarioSalvar',{login:u.login,senha:sen});if(j){st.edit=null;st.msg='Nova senha de '+u.login+' definida: '+sen+' — repasse por um canal seguro. Quem estiver conectado com a senha antiga será desconectado.'}draw()}}),
+          h('button',{class:'btn small primary',type:'button',text:'Salvar',onclick:async()=>{if(pw.value.length<6){st.msg='A senha deve ter ao menos 6 caracteres.';draw();return}const sen=pw.value;st.msg='';const j=await chamar('usuarioSalvar',{login:u.login,senha:sen});if(j){st.edit=null;st.msg='Nova senha de '+u.login+' definida: '+sen+' — o acesso voltou a “não liberado”: copie a senha, entregue e marque Liberado. Quem estiver conectado com a senha antiga será desconectado.'}draw()}}),
           h('button',{class:'btn small',type:'button',text:'Cancelar',onclick:()=>{st.edit=null;st.msg='';draw()}}))
         :h('div',{class:'ofc'},h('button',{class:'btn small',type:'button',text:'Nova senha',onclick:()=>{st.edit=u.login;st.msg='';draw()}}),
+          h('button',{class:'btn small',type:'button',text:'Copiar senha',title:u.tem?'Copia a senha entregue':'Senha ainda não guardada: use “Nova senha” ou “Importar senhas”',disabled:!u.tem,onclick:async()=>{const j=await chamar('acessoSenhas',{logins:[u.login]});const p=j&&j.senhas&&j.senhas[u.login];if(p){await copiaTxt(p);toast('Senha de '+u.login+' copiada.')}else toast('Senha não encontrada. Use “Nova senha”.')}}),
           h('button',{class:'btn small',type:'button',text:u.ativo?'Bloquear':'Ativar',onclick:async()=>{st.msg='';await chamar('usuarioSalvar',{login:u.login,ativo:!u.ativo});draw()}}),
           (()=>{const b=h('button',{class:'btn small',type:'button',text:'Excluir'});b.addEventListener('click',async()=>{if(!b._arm){b._arm=true;b.textContent='Confirmar?';setTimeout(()=>{b._arm=false;b.textContent='Excluir'},4000);return}st.msg='';await chamar('usuarioExcluir',{login:u.login});draw()});return b})());
-      return h('tr',{class:u.ativo?'':'off'},h('td',{text:u.login,style:'font-weight:600'}),h('td',{text:u.perfil==='admin'?'Administrador':u.uf+' · '+(u.un||'UTE')}),h('td',{text:u.nome||''}),h('td',{text:u.ativo?'Ativo':'Bloqueado'}),h('td',null,acoes))});
+      const ck=h('input',{type:'checkbox','aria-label':'Acesso liberado para '+u.login,title:u.lib?('Liberado em '+(u.libEm||'')+(u.libPor?' por '+u.libPor:'')):'Marque quando entregar o acesso'});ck.checked=!!u.lib;
+      ck.addEventListener('change',async()=>{st.msg='';await chamar('acessoLiberar',{login:u.login,lib:ck.checked});draw()});
+      return h('tr',{class:u.ativo?'':'off'},h('td',{text:u.login,style:'font-weight:600'}),h('td',{text:u.perfil==='admin'?'Administrador':u.uf+' · '+(u.un||'UTE')}),h('td',{text:u.nome||''}),h('td',{text:u.ativo?'Ativo':'Bloqueado'}),h('td',{style:'text-align:center'},u.perfil==='admin'?'':h('label',{class:'inl',style:'justify-content:center'},ck)),h('td',null,acoes))});
     // novo usuário
     const nl=h('input',{type:'text','aria-label':'Usuário novo',placeholder:'Ex.: GO-JOAO',autocomplete:'off',autocapitalize:'characters'}),nn=h('input',{type:'text','aria-label':'Nome ou perfil',placeholder:'Nome (opcional)',autocomplete:'off'}),ns=h('input',{type:'text','aria-label':'Senha do novo usuário',placeholder:'Senha (mín. 6)',autocomplete:'off'});
     const nu=selEl([...UF_LISTA.map(x=>[x,x]),['*','Administrador']],'GO',()=>{},'Estado'),nun=selEl([['UTE','UTE · Unidade Técnica Estadual'],['UGE','UGE · Unidade Gestora Estadual']],'UTE',()=>{},'Unidade');
@@ -6221,23 +6227,23 @@ async function usuariosModal(){
       if(j)st.msg='Usuário '+lg+' criado com a senha: '+sen+' — repasse por um canal seguro.';draw()}});
     body.replaceChildren(...[
       h('p',{class:'hint2',text:'Cada estado tem um usuário (sigla) com a senha que você definiu. O usuário não troca a senha: só você altera, bloqueia ou exclui. Um estado pode ter um usuário por unidade (UTE e UGE): cada unidade vê só os imóveis que ela cadastrou, e o CPF continua único em todo o estado. Os usuários já existentes são da UTE. e as gravações de cada perfil aparecem na Auditoria.'}),
-      msg,st.busy&&!st.lista.length?h('p',{class:'hint2',text:'Carregando…'}):h('div',{class:'scroll'},h('table',{class:'lote-tab'},h('thead',null,h('tr',null,['Usuário','Estado','Nome','Situação','Ações'].map(t=>h('th',{text:t})))),h('tbody',null,...linhas))),
+      msg,st.busy&&!st.lista.length?h('p',{class:'hint2',text:'Carregando…'}):h('div',{class:'scroll'},h('table',{class:'lote-tab'},h('thead',null,h('tr',null,['Usuário','Estado','Nome','Situação','Liberado','Ações'].map(t=>h('th',{text:t})))),h('tbody',null,...linhas))),
       h('h3',{text:'Novo usuário',style:'margin:8px 0 0;font-size:14px'}),
       h('div',{class:'mrow'},h('label',null,'Usuário',nl),h('label',null,'Estado',nu),h('label',null,'Unidade',nun),h('label',null,'Nome',nn),h('label',null,'Senha',h('div',{class:'ofc'},ns,h('button',{class:'btn small',type:'button',text:'Gerar',onclick:()=>{ns.value=senhaAleatoria()}}))),criar),
-      accBloco()].filter(Boolean));
+      accBloco(st,chamar,draw)].filter(Boolean));
   };
   openModal('Usuários e senhas',body);draw();
-  await chamar('usuarios');draw();
+  await chamar('acessosLer');if(!st.lista.length)await chamar('usuarios');draw();
 }
 async function auditoriaModal(){
   if(!ui.ro||!sess.code)return;
   const hoje=new Date(),ini=new Date(hoje);ini.setDate(ini.getDate()-30);
   const dia=d=>iso(d);
   const de=h('input',{type:'date','aria-label':'De'}),ate=h('input',{type:'date','aria-label':'Até'});de.value=dia(ini);ate.value=dia(hoje);
-  const ufSel=selEl([['','Todos os estados'],...sess.ufs.map(u=>[u,u])],'',()=>{},'Estado');
+  const ufSel=selEl([['','Todos os estados'],...sess.ufs.map(u=>[u,u]),['ADM','Acessos (administração)']],'',()=>{},'Estado');
   const usr=h('input',{type:'text','aria-label':'Usuário',placeholder:'Usuário',autocomplete:'off'}),im=h('input',{type:'text','aria-label':'Imóvel',placeholder:'Imóvel',autocomplete:'off'});
   const res=h('div'),info=h('span',{class:'hint2'});let rows=[];
-  const ACAO={salvou:'Salvou o imóvel',criou:'Criou o imóvel',excluiu:'Excluiu o imóvel'};
+  const ACAO={salvou:'Salvou o imóvel',criou:'Criou o imóvel',excluiu:'Excluiu o imóvel',novasenha:'Definiu nova senha de',criouusuario:'Criou o usuário',liberou:'Marcou como Liberado o acesso',desliberou:'Tirou o Liberado do acesso',bloqueou:'Bloqueou o usuário',ativou:'Ativou o usuário',excluiuusuario:'Excluiu o usuário',importou:'Importou senhas:'};
   const dh=t=>new Date(t).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
   const filtra=()=>{const u=usr.value.trim().toUpperCase(),q=norm(im.value);return rows.filter(r=>(!u||String(r.u).includes(u))&&(!q||norm(r.im).includes(q)))};
   const desenha=()=>{const f=filtra();info.textContent=f.length+(f.length===1?' registro':' registros')+(rows.length>=5000?' (limite de 5.000 por estado)':'');
@@ -6246,7 +6252,7 @@ async function auditoriaModal(){
   const consulta=async()=>{
     const a=new Date(de.value+'T00:00:00').getTime(),b=new Date(ate.value+'T23:59:59').getTime();
     if(!isFinite(a)||!isFinite(b)||a>b){res.replaceChildren(h('p',{class:'hint2',text:'Confira o período.'}));return}
-    const ufs=ufSel.value?[ufSel.value]:[...sess.ufs];rows=[];let feito=0,falha=0;
+    const ufs=ufSel.value?[ufSel.value]:[...sess.ufs,'ADM'];rows=[];let feito=0,falha=0;
     res.replaceChildren(h('p',{class:'hint2',text:'Consultando…'}));go_.disabled=true;
     const fila=[...ufs],worker=async()=>{while(fila.length){const u=fila.shift();
       try{const j=await api({action:'auditoria',code:sess.code,uf:u,de:a,ate:b});if(j.ok)rows=rows.concat(j.rows||[]);else if(j.err!=='sessao')falha++}catch(e){falha++}
