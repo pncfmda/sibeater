@@ -6601,7 +6601,7 @@ async function enter(cred,manter){   // cred: {usuario,senha} para entrar, ou a 
       sess.admin=false;ui.ro=false;ui.uf=j.uf;sess.uf=j.uf; ingest(j.uf,j);
       if(j.legacy){await migrarLegado(j.uf,code)}
     }
-    sess.code=code;
+    sess.code=code;_autoAt=Date.now();_autoPend=false;
     try{sessionStorage.setItem('pncf.sess',JSON.stringify({code}))}catch(e){}
     document.getElementById('who').textContent=(j.admin?'Órgão Gestor':'Estado: '+j.uf+(UF_EXTRAS[j.uf]?' · RIDE: '+UF_EXTRAS[j.uf].join(', '):''))+(sess.login&&sess.login!==j.uf?' · '+sess.login:'');
     document.getElementById('banner').replaceChildren();
@@ -6637,16 +6637,32 @@ document.getElementById('btn-backup').addEventListener('click',fazerBackup);
 document.getElementById('btn-usuarios').addEventListener('click',usuariosModal);
 document.getElementById('btn-config').addEventListener('click',configModal);
 document.getElementById('btn-auditoria').addEventListener('click',auditoriaModal);
-/* perfil de estado: acompanha o que o administrador incluiu ou excluiu (a cada minuto e ao voltar para a aba), sem atrapalhar quem está digitando */
-let _autoAt=0;
+/* perfil de estado: confere com o servidor uma vez por hora, em silêncio. Só redesenha se algo mudou de verdade (imóvel incluído, excluído ou gravado por outra pessoa) e só num momento seguro: nunca com janela aberta, campo em uso ou dado sem salvar; ao aplicar, continua no mesmo imóvel e na mesma rolagem. */
+let _autoAt=Date.now(),_autoPend=false;
+const AUTO_MS=3600000;
+async function autoVerifica(){   // só consulta: não mexe na tela nem nos dados da memória
+  const j=await api({action:'resume',code:sess.code});
+  if(!j||!j.ok||j.admin||!j.index)return false;
+  const srv=j.index,ids=Object.keys(srv),loc=Object.keys(S.imoveis).filter(k=>!S.imoveis[k]._tmp);
+  if(ids.length!==loc.length||ids.some(id=>!S.imoveis[id]))return true;
+  return ids.some(id=>(srv[id].v||0)>Math.max(sess.vs[id]||0,S.imoveis[id]._v||0));
+}
+const autoSeguro=()=>!(saving||dirtyI.size||delI.size||document.querySelector('#modalhost .mbox')||(()=>{const a=document.activeElement;return a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)})()||(ui.editB&&ui.editB.size)||(ui.editI&&ui.editI.size)||(ui.editA&&ui.editA.size));
 async function autoAtualiza(){
-  if(sess.admin||!sess.code||!sess.uf||ui.login||document.visibilityState!=='visible'||saving||dirtyI.size||delI.size||Date.now()-_autoAt<45000)return;
-  if(document.querySelector('#modalhost .mbox'))return;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;
-  if((ui.editB&&ui.editB.size)||(ui.editI&&ui.editI.size)||(ui.editA&&ui.editA.size))return;
-  _autoAt=Date.now();
-  try{const antes=Object.keys(S.imoveis).filter(k=>!S.imoveis[k]._tmp).sort().join(),vw=ui.view;const e=await enter(sess.code,true);if(e)return;
+  if(sess.admin||!sess.code||!sess.uf||ui.login||document.visibilityState!=='visible')return;
+  try{
+    if(!_autoPend){
+      if(Date.now()-_autoAt<AUTO_MS||saving)return;
+      _autoAt=Date.now();
+      if(!await autoVerifica())return;   // nada mudou: a tela nem pisca
+      _autoPend=true;
+    }
+    if(!autoSeguro())return;   // há algo em uso: espera um momento tranquilo (confere de novo em 1 minuto, sem ir ao servidor)
+    _autoPend=false;
+    const antes=Object.keys(S.imoveis).filter(k=>!S.imoveis[k]._tmp).sort().join(),vw=ui.view;const e=await enter(sess.code,true);if(e)return;
     if(vw&&vw!=='geral'&&!S.imoveis[vw]){ui.view='geral';render();toast('O imóvel que você estava vendo foi excluído pelo administrador.')}
-    else if(antes!==Object.keys(S.imoveis).filter(k=>!S.imoveis[k]._tmp).sort().join())toast('A lista de imóveis foi atualizada pelo administrador.')}catch(e){}}
+    else if(antes!==Object.keys(S.imoveis).filter(k=>!S.imoveis[k]._tmp).sort().join())toast('A lista de imóveis foi atualizada pelo administrador.')
+  }catch(e){}}
 setInterval(autoAtualiza,60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')autoAtualiza()});
 document.getElementById('btn-refresh').addEventListener('click',()=>guardaSaida(async()=>{if(sess.code){const e=await enter(sess.code,true);if(e)toast(e)}},'Atualizar'));
 ui.loaded=true; ui.login=true; setStatus('ok','Desconectado');
