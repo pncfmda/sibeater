@@ -6251,10 +6251,10 @@ async function usuariosModal(){
       if(j)st.msg='Usuário '+lg+' criado com a senha: '+sen+' — repasse por um canal seguro.';draw()}});
     body.replaceChildren(...[
       h('p',{class:'hint2',text:'Cada estado tem um usuário (sigla) com a senha que você definiu. O usuário não troca a senha: só você altera, bloqueia ou exclui. Um estado pode ter um usuário por unidade (UTE e UGE): cada unidade vê só os imóveis que ela cadastrou, e o CPF continua único em todo o estado. Os usuários já existentes são da UTE. e as gravações de cada perfil aparecem na Auditoria.'}),
-      accBloco(),
       msg,st.busy&&!st.lista.length?h('p',{class:'hint2',text:'Carregando…'}):h('div',{class:'scroll'},h('table',{class:'lote-tab'},h('thead',null,h('tr',null,['Usuário','Estado','Nome','Situação','Ações'].map(t=>h('th',{text:t})))),h('tbody',null,...linhas))),
       h('h3',{text:'Novo usuário',style:'margin:8px 0 0;font-size:14px'}),
-      h('div',{class:'mrow'},h('label',null,'Usuário',nl),h('label',null,'Estado',nu),h('label',null,'Unidade',nun),h('label',null,'Nome',nn),h('label',null,'Senha',h('div',{class:'ofc'},ns,h('button',{class:'btn small',type:'button',text:'Gerar',onclick:()=>{ns.value=senhaAleatoria()}}))),criar)].filter(Boolean));
+      h('div',{class:'mrow'},h('label',null,'Usuário',nl),h('label',null,'Estado',nu),h('label',null,'Unidade',nun),h('label',null,'Nome',nn),h('label',null,'Senha',h('div',{class:'ofc'},ns,h('button',{class:'btn small',type:'button',text:'Gerar',onclick:()=>{ns.value=senhaAleatoria()}}))),criar),
+      accBloco()].filter(Boolean));
   };
   openModal('Usuários e senhas',body);draw();
   await chamar('usuarios');draw();
