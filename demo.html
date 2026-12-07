@@ -6215,6 +6215,15 @@ async function configModal(){
     msg,
     h('p',{class:'hint2',text:'Consulta direta, sem intermediários: o CPF e os dados não passam por serviços de terceiros. Endereços http:// só funcionam quando a página é aberta pelo programa (exe) ou como arquivo no computador.'})));
 }
+function accBloco(){
+  const wrap=h('div',{class:'acc-bloco',style:'border:1px solid var(--line,#d9e2dc);border-radius:10px;padding:8px 10px;margin:0 0 6px'});
+  const fr=h('div',{style:'display:none;margin-top:8px'});
+  const bt=h('button',{class:'btn small primary',type:'button',text:'Abrir aqui dentro'});
+  const nova=h('button',{class:'btn small',type:'button',text:'Abrir em nova aba',onclick:()=>window.open('acessos-ute-uge.html','_blank','noopener')});
+  let on=false;
+  bt.addEventListener('click',()=>{on=!on;if(on){fr.replaceChildren(h('iframe',{src:'acessos-ute-uge.html',title:'Acessos das UTEs e UGEs',style:'width:100%;height:68vh;border:1px solid #ccd;border-radius:8px;background:#fff'}));fr.style.display='block';bt.textContent='Fechar'}else{fr.replaceChildren();fr.style.display='none';bt.textContent='Abrir aqui dentro'}});
+  wrap.append(h('div',{class:'ofc',style:'align-items:center;gap:8px;flex-wrap:wrap'},h('b',{text:'Acessos das UTEs e UGEs'}),h('span',{class:'hint2',style:'flex:1;min-width:180px',text:'Lista de usuários e senhas entregues, com o controle “Liberado” de cada estado (protegida por senha).'}),bt,nova),fr);
+  return wrap}
 async function usuariosModal(){
   if(!ui.ro||!sess.code)return;
   const st={lista:[],edit:null,msg:'',busy:true};
@@ -6242,6 +6251,7 @@ async function usuariosModal(){
       if(j)st.msg='Usuário '+lg+' criado com a senha: '+sen+' — repasse por um canal seguro.';draw()}});
     body.replaceChildren(...[
       h('p',{class:'hint2',text:'Cada estado tem um usuário (sigla) com a senha que você definiu. O usuário não troca a senha: só você altera, bloqueia ou exclui. Um estado pode ter um usuário por unidade (UTE e UGE): cada unidade vê só os imóveis que ela cadastrou, e o CPF continua único em todo o estado. Os usuários já existentes são da UTE. e as gravações de cada perfil aparecem na Auditoria.'}),
+      accBloco(),
       msg,st.busy&&!st.lista.length?h('p',{class:'hint2',text:'Carregando…'}):h('div',{class:'scroll'},h('table',{class:'lote-tab'},h('thead',null,h('tr',null,['Usuário','Estado','Nome','Situação','Ações'].map(t=>h('th',{text:t})))),h('tbody',null,...linhas))),
       h('h3',{text:'Novo usuário',style:'margin:8px 0 0;font-size:14px'}),
       h('div',{class:'mrow'},h('label',null,'Usuário',nl),h('label',null,'Estado',nu),h('label',null,'Unidade',nun),h('label',null,'Nome',nn),h('label',null,'Senha',h('div',{class:'ofc'},ns,h('button',{class:'btn small',type:'button',text:'Gerar',onclick:()=>{ns.value=senhaAleatoria()}}))),criar)].filter(Boolean));
