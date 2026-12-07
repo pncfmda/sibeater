@@ -2661,7 +2661,7 @@ function x13Rail(){
     ['sib','SIB','k-sib',()=>x13Mod('sib'),!!id&&ui.tab13==='sib'&&!side,geral&&ui.mod==='sib'],
     ['ater','ATER','k-ater',()=>x13Mod('ater'),!!id&&ui.tab13==='ater'&&!side,geral&&ui.mod==='ater'],
     ['file','Relatórios','',()=>reportsModal(id||null),false,false]];
-  const R=L.filter(x=>x[0]!=='pag');if(ui.ro){const u1=()=>ui.f.uf.length===1?ui.f.uf[0]:undefined;if(sess.admin)R.push(['plus','Incluir imóveis','',()=>admIncluir(u1()),false,false]);R.push(['users','Usuários','',clk('btn-usuarios'),false,false],['shield','Auditoria','',clk('btn-auditoria'),false,false],['cog','API Obter Crédito','',clk('btn-config'),false,false])}else R.push(['plus','Carregar do Obter Crédito','',()=>lecEstado(),false,false],['book','Manual do Usuário','',x13Manual,false,false]);
+  const R=L.filter(x=>x[0]!=='pag');if(ui.ro){const u1=()=>ui.f.uf.length===1?ui.f.uf[0]:undefined;if(sess.admin)R.push(['plus','Incluir imóveis','',()=>admIncluir(u1()),false,false]);R.push(['cog','Configuração','',()=>configuracao(0),false,false])}else R.push(['plus','Carregar do Obter Crédito','',()=>lecEstado(),false,false],['book','Manual do Usuário','',x13Manual,false,false]);
   const A3=k=>X13ART[k]?'<span class="x13-t3 t3-'+k+'">'+x13Art(k)+'</span>':'';
   const nodes=[];R.forEach(([ic,t,k,fn,on,cur],i)=>{const k3=null;const b=h('button',{type:'button',class:'x13-ri '+k+(k3?' x13-r3':'')+(on?' on':'')+(cur?' cur':''),'aria-label':t,title:t});b.innerHTML=(k3?A3(k3[1]):x13i(ic,22))+'<span>'+t+'</span>';b.addEventListener('click',fn);
     if(ic==='sib'||ic==='file')nodes.push(h('i',{class:'x13-rsep','aria-hidden':'true'}));nodes.push(b)});
@@ -2672,7 +2672,7 @@ function x13Rail(){
 function x13Mais(){
   const id=x13Imv(),clk=i=>()=>{const b=document.getElementById(i);if(b&&!b.hidden){sh.remove();b.click()}};
   const it=[['file','Relatórios (PDF)',()=>{sh.remove();reportsModal(id||null)}],['sync','Atualizar dados',clk('btn-refresh')]];
-  if(!ui.ro)it.push(['plus','Carregar do Obter Crédito',()=>{sh.remove();lecEstado()}]);if(!ui.ro)it.push(['book','Manual do Usuário',()=>{sh.remove();x13Manual()}]);if(ui.ro){if(sess.admin)it.push(['plus','Incluir imóveis',()=>{sh.remove();admIncluir(ui.f.uf.length===1?ui.f.uf[0]:undefined)}]);it.push(['users','Usuários e senhas',clk('btn-usuarios')],['shield','Auditoria',clk('btn-auditoria')],['cog','API Obter Crédito',clk('btn-config')],['down','Backup no servidor',clk('btn-backup')])}
+  if(!ui.ro)it.push(['plus','Carregar do Obter Crédito',()=>{sh.remove();lecEstado()}]);if(!ui.ro)it.push(['book','Manual do Usuário',()=>{sh.remove();x13Manual()}]);if(ui.ro){if(sess.admin)it.push(['plus','Incluir imóveis',()=>{sh.remove();admIncluir(ui.f.uf.length===1?ui.f.uf[0]:undefined)}]);it.push(['cog','Configuração',()=>{sh.remove();configuracao(0)}])}
   it.push(['out','Sair',clk('btn-logout'),'d']);
   const sh=h('div',{class:'x13-sheet'},h('div',null,h('div',{class:'g'}),...it.map(([ic,t,fn,c])=>{const b=h('button',{type:'button',class:c||''});b.innerHTML=x13i(ic,20)+t;b.addEventListener('click',fn);return b}),(()=>{const c=h('button',{type:'button',text:'Cancelar',style:'justify-content:center;border:1px solid var(--line);border-radius:12px;margin-top:8px'});c.addEventListener('click',()=>sh.remove());return c})()));
   sh.addEventListener('click',e=>{if(e.target===sh)sh.remove()});document.body.append(sh);
@@ -6174,6 +6174,18 @@ function loteModal(id,modo){
 /* ============ administrador: usuários e auditoria ============ */
 const UF_LISTA=['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
 function senhaAleatoria(){const A='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789',v=new Uint32Array(10);crypto.getRandomValues(v);return [...v].map(x=>A[x%A.length]).join('')}
+function configuracao(tab){
+  if(!ui.ro||!sess.code)return;
+  if(!document.getElementById('cfg-css')){const st=h('style',{id:'cfg-css'});st.textContent='.cfg-tabs{display:flex;gap:4px;flex-wrap:wrap;padding:8px 14px 0;border-bottom:1px solid var(--line,#d9e2dc)}.cfg-tabs button{border:1px solid transparent;border-bottom:0;background:transparent;padding:8px 14px;border-radius:9px 9px 0 0;font:inherit;font-weight:600;color:var(--muted,#46594f);cursor:pointer}.cfg-tabs button.on{background:var(--surface,#fff);color:var(--blue,#1351B4);border-color:var(--line,#d9e2dc);margin-bottom:-1px;box-shadow:inset 0 3px 0 var(--y,#FFCD07)}';document.head.append(st)}
+  const backupAba=()=>openModal('Backup',h('div',{class:'mbody lote'},h('p',{class:'hint2',text:'Copia os dados de todos os estados para uma pasta datada em “Controle PNCF backup”, no servidor. O andamento aparece nos avisos da tela.'}),h('div',{class:'rowtools keep'},h('button',{class:'btn primary',type:'button',text:'Fazer backup agora',onclick:fazerBackup}))));
+  const abas=[['Usuários e senhas',usuariosModal],['Auditoria',auditoriaModal],['API Obter Crédito',configModal],['Backup',backupAba]];
+  const content=h('div'),bar=h('div',{class:'cfg-tabs',role:'tablist'}),real=openModal;
+  const sel=i=>{[...bar.children].forEach((b,k)=>{b.classList.toggle('on',k===i);b.setAttribute('aria-selected',k===i)});
+    content.replaceChildren(h('p',{class:'hint2',style:'padding:14px',text:'Carregando…'}));
+    openModal=(t,b)=>{content.replaceChildren(b)};
+    try{const r=abas[i][1]();if(r&&r.catch)r.catch(()=>{})}finally{openModal=real}};
+  abas.forEach((a,i)=>bar.append(h('button',{type:'button',role:'tab',text:a[0],onclick:()=>sel(i)})));
+  openModal('Configuração',h('div',null,bar,content));sel(tab||0)}
 async function configModal(){
   if(!ui.ro||!sess.code)return;
   const base=h('input',{type:'text',value:lecBase(),'aria-label':'Endereço da API do Obter Crédito',style:'min-width:300px'});
