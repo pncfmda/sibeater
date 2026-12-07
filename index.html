@@ -1658,7 +1658,7 @@ body:not(.on-login) header.gov .titles .org{line-height:1.25}
 /* cortes de redundância: sem "Painel geral" na lista (o menu Painel faz o mesmo), "Conectado" só o ponto, "Atualizar" só o ícone */
 @media(min-width:901px){
 body:not(.on-login) nav.side .item.x13-nogeral{display:none!important}
-body:not(.on-login) #status span:not(.dot){display:none}
+body:not(.on-login) #status .stx{display:none}
 body:not(.on-login) #btn-refresh{font-size:0!important;padding:0!important;width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center}
 body:not(.on-login) #btn-refresh:before{content:"\21BB";font-size:17px;line-height:1}
 }
@@ -2062,7 +2062,7 @@ const dirty=new Map(); // coll/id -> timeout
 const chains=new Map();
 let pending=0;
 /* est = duração prevista em ms (barra que enche sozinha); frac = progresso real de 0 a 1 (barra determinada) */
-function setStatus(kind,text,est,frac,de,ate,dur){const s=document.getElementById('status');s.innerHTML='';s.append(h('span',{class:'dot '+kind}),h('span',{text}));
+function setStatus(kind,text,est,frac,de,ate,dur){const s=document.getElementById('status');s.innerHTML='';s.append(h('span',{class:'dot '+kind}),h('span',{class:'stx',text}));
   if(kind==='busy'&&(est>0||frac!=null)){
     const i=h('i');if(de!=null){i.style.transition='none';i.style.width=de+'%';setTimeout(()=>{i.style.transition='width '+Math.round(dur||est)+'ms cubic-bezier(.25,.6,.35,1)';i.style.width=ate+'%'},30)}else if(frac!=null)i.style.width=Math.max(4,Math.min(100,Math.round(frac*100)))+'%';else i.style.animation='pfill '+Math.round(est)+'ms cubic-bezier(.25,.6,.35,1) forwards';
     const b=h('span',{class:'pbar',role:'progressbar','aria-label':'Progresso'},i);if(est>0)b.title='Previsão: cerca de '+Math.max(1,Math.round(est/1000))+' s';s.append(b);if(est>0)s.append(h('span',{class:'eta',text:'≈ '+Math.max(1,Math.round(est/1000))+' s'}))}}
