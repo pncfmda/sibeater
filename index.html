@@ -6599,8 +6599,10 @@ function fixDocs(D){
   });
   Object.values(D.pag||{}).forEach(p=>{if(p.item==='PTF')p.item='Elaboração do Projeto';else if(/^Parcela \d+$/.test(p.item||''))p.item='Orientação – '+p.item});
 }
+const dcG={};   /* geração do índice de cada estado guardado no navegador (para o servidor responder só "sem alteração") */
 function ingest(uf,r){
   if(r.index&&!r._c)dcPut(dcKey('idx',uf),r);
+  if(r.g){dcG[uf]=r.g}
   if(r.index){Object.entries(r.index).forEach(([id,e])=>applyEntry(id,e,uf))}
   else if(r.legacy){const d=r.legacy;COLS.forEach(c=>{d[c]=d[c]||{}});fixDocs(d);COLS.forEach(c=>Object.assign(S[c],d[c]));dv++}
 }
@@ -6630,20 +6632,33 @@ async function enter(cred,manter,barra){   // barra: mostra a barra de progresso
       sess.admin=true;sess.consulta=!!j.consulta;ui.ro=true;ui.uf=null;sess.uf=null; ui.g.dim='estado'; sess.ufs=j.ufs||[]; sess.code=code; const all=j.all||{};
       let feito=0; const tot=sess.ufs.length, fila=[];
       sess.ufs.forEach(u=>{if(all[u]){ingest(u,all[u]);feito++}else fila.push(u)});   // o que já está em cache chega junto com o login
-      const dcUf=new Set(); if(fila.length){const cs=await Promise.all(fila.map(u=>dcGet(dcKey('idx',u))));fila.forEach((u,i)=>{const c=cs[i];if(c&&c.index){c._c=1;ingest(u,c);dcUf.add(u)}})}   /* mostra já o último índice guardado; os dados novos chegam logo a seguir */
+      const dcUf=new Set(); if(fila.length){const cs=await Promise.all(fila.map(u=>dcGet(dcKey('idx',u))));fila.forEach((u,i)=>{const c=cs[i];if(c&&c.index){c._c=1;ingest(u,c);dcUf.add(u);if(c.g){dcG[u]=c.g}}})}   /* mostra já o último índice guardado; os dados novos chegam logo a seguir */
       document.getElementById('who').textContent=(sess.consulta?'Núcleo · consulta':'Órgão Gestor')+(sess.login?' · '+sess.login:'');
       document.getElementById('banner').replaceChildren(); ui.login=false; ui.view='geral';
       try{sessionStorage.setItem('pncf.sess',JSON.stringify({code}))}catch(e){}
       let rt=null; const draw=()=>{if(rt)return;rt=setTimeout(()=>{rt=null;render()},350)};
       setStatus('busy','Carregando estados… '+feito+'/'+tot,0,tot?feito/tot:0); render();
       const falhas=[];
-      const worker=async()=>{while(fila.length){const u=fila.shift();
-        try{const r=await api({action:'index',uf:u,code});if(r.ok){if(dcUf.has(u))dropStubsUf(u);ingest(u,r);draw()}else falhas.push(u)}catch(e){falhas.push(u)}
-        feito++;setStatus('busy','Carregando estados… '+feito+'/'+tot,0,tot?feito/tot:0)}};
+      let iguais=0; const t0=performance.now(); let semMany=false;
+      const um=async u=>{try{const r=await api({action:'index',uf:u,code});if(r.ok){if(dcUf.has(u))dropStubsUf(u);ingest(u,r);draw()}else falhas.push(u)}catch(e){falhas.push(u)}feito++;setStatus('busy','Carregando estados… '+feito+'/'+tot,0,tot?feito/tot:0)};
+      const gens={}; dcUf.forEach(u=>{const c=dcG[u];if(c)gens[u]=c});
+      const worker=async()=>{while(fila.length){
+        if(semMany){await um(fila.shift());continue}
+        const lote=fila.splice(0,3);   /* 3 estados por chamada: menos idas e vindas ao servidor; "same" = nada mudou, não baixa de novo */
+        try{const r=await api({action:'indexMany',ufs:lote,gens:Object.fromEntries(lote.filter(u=>gens[u]).map(u=>[u,gens[u]])),code});
+          if(!r.ok||!r.res)throw new Error(r.err||'indexMany');
+          lote.forEach(u=>{const x=(r.res||{})[u];
+            if(!x){falhas.push(u)}
+            else if(x.same){iguais++}
+            else if(x.r&&x.r.ok){if(dcUf.has(u))dropStubsUf(u);x.r.g=x.g;ingest(u,x.r);draw()}
+            else falhas.push(u)});
+          feito+=lote.length;setStatus('busy','Carregando estados… '+feito+'/'+tot,0,tot?feito/tot:0)
+        }catch(e){semMany=true;for(const u of lote)await um(u)}}};   /* servidor sem a novidade (Code.gs antigo): volta ao modo de um estado por vez */
       await Promise.all([worker(),worker(),worker(),worker(),worker(),worker()]);
+      ui.tCarga=Math.round((performance.now()-t0)/100)/10; ui.carIguais=iguais;
       clearTimeout(rt); ui.carregouTudo=!falhas.length; render();
       if(falhas.length){setStatus('err','Faltam: '+falhas.join(', '));const bn=document.getElementById('banner');bn.replaceChildren(h('div',{class:'empty'},'Não foi possível carregar: '+falhas.join(', ')+'. ',h('button',{class:'btn small',type:'button',text:'Tentar de novo',onclick:()=>enter(code)})));return null}
-      setStatus('ok','Conectado'); return null;
+      setStatus('ok','Conectado · '+tot+' estados em '+String(ui.tCarga).replace('.',',')+' s'+(ui.carIguais?' ('+ui.carIguais+' sem alteração)':'')); return null;
     }else{
       sess.admin=false;sess.consulta=false;ui.ro=false;ui.uf=j.uf;sess.uf=j.uf; ingest(j.uf,j);
       if(j.legacy){await migrarLegado(j.uf,code)}
