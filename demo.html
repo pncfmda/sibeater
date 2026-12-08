@@ -2152,7 +2152,8 @@ function lkEnf(id,b){const l=LK[id];if(!l||!remLockB(b))return false;let ch=fals
 const canW=()=>!!(sess.admin||(sess.uf&&!ui.ro));
 const ufI=id=>{const im=S.imoveis[id]||{};return sess.admin?((sess.stOf&&sess.stOf[id])||im._st||im.uf||''):sess.uf};
 const delU={};
-function persist(coll,id){if(coll==='benef'&&!sess.admin){const b0=S.benef[id];if(b0){if(lkEnf(id,b0)){toast('Valores remanejados pelo administrador não podem ser alterados pelo estado.');dv++;render()}lkCap(id,b0)}}pv++;if(coll&&id){tcDoc(coll,S[coll]&&S[coll][id]);const k=imvOf(coll,id);if(k)dirtyI.add(k)}scheduleSave()}
+var lecDry=false;
+function persist(coll,id){if(lecDry)return;if(coll==='benef'&&!sess.admin){const b0=S.benef[id];if(b0){if(lkEnf(id,b0)){toast('Valores remanejados pelo administrador não podem ser alterados pelo estado.');dv++;render()}lkCap(id,b0)}}pv++;if(coll&&id){tcDoc(coll,S[coll]&&S[coll][id]);const k=imvOf(coll,id);if(k)dirtyI.add(k)}scheduleSave()}
 function removeDoc(coll,id){const k=imvOf(coll,id);if(coll==='imoveis')delU[id]=ufI(id);delete S[coll][id];dv++;if(coll==='imoveis'){delI.add(id);dirtyI.delete(id)}else if(k)dirtyI.add(k);scheduleSave()}
 function flushNow(){clearTimeout(saveT);if(canW())doSave()}
 let saveT0=0,barOn=false,savePer=(()=>{const v=parseFloat(store('pncf.saveper'));return v>200&&v<20000?v:1800})();
@@ -2480,7 +2481,7 @@ function fillList(){
   const c=document.getElementById('imv-count'); if(c)c.textContent=porEstado?(ui.f.uf.length?ui.f.uf.length+(ui.f.uf.length===1?' estado':' estados')+' · ':'')+ims.length+' de '+all+' imóveis':ims.length+' de '+all+' imóveis';
   const sd=document.getElementById('side'); if(sd)sd.classList.toggle('selmode',!!ui.selMode);
   const bar=document.getElementById('sel-bar');
-  if(bar){if(!ui.selMode){bar.replaceChildren(...(!sess.admin||!all?[]:[h('button',{class:'linkbtn',type:'button',text:'Selecionar vários para excluir',onclick:()=>{ui.selMode=true;ui.sel=new Set();fillList()}})]))}
+  if(bar){if(!ui.selMode){bar.replaceChildren(...(!(sess.admin||(sess.uf&&!ui.ro))||!all?[]:[h('button',{class:'btn small danger',type:'button',text:'Excluir imóveis',style:'background:#B42318;color:#fff;border-color:#B42318;font-weight:700',title:'Escolher vários imóveis para excluir de uma vez',onclick:()=>{if(ui.ro&&!ui.f.q&&!ui.f.uf.length){toast('Clique primeiro em um estado da lista (ou busque pelo nome) para escolher os imóveis a excluir.');return}ui.selMode=true;ui.sel=new Set();fillList()}})]))}
     else{const n=(ui.sel||new Set()).size;bar.replaceChildren(
       h('button',{class:'linkbtn',type:'button',text:'Marcar os '+ims.length+' listados',onclick:()=>{ui.sel=new Set(ims.map(i=>i.id));fillList()}}),
       h('button',{class:'linkbtn',type:'button',text:'Desmarcar',onclick:()=>{ui.sel=new Set();fillList()}}),
@@ -2711,7 +2712,7 @@ function x13Head(id){
   const im=S.imoveis[id],m=imvSib(id),a=imvAter(id),c=iniCons(id);
   const chip=a.atr>0?'<span class="x13-chip r">'+x13i('alert',13)+'ATER em atraso</span>':m.aguard>0?'<span class="x13-chip a">'+x13i('clock',13)+'Aguardando liberação</span>':'<span class="x13-chip g">'+x13i('tick',13)+'Em dia</span>';
   const T=[['resumo','Resumo','grid','',0,''],['ben','Beneficiários','users','',(()=>{try{return (typeof benAt==='function'?benAt(id):benOf(id)).length}catch(e){return 0}})(),'cnt'],['pag','SAT + Acessórias','pag','',0,''],['sib','SIB','sib','k-sib',m.aguard,'warn'],['ater','ATER','ater','k-ater',a.atr,'bad'],['dados','Dados do imóvel','edit','',0,'']];
-  const el=x13el('<section class="x13-card tp x13-head"><div class="x13-top"><div><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div class="x13-h1">'+x13e(im.nome||'Imóvel sem nome')+'</div>'+chip+'</div><div class="x13-meta"><span style="display:inline-flex;gap:5px;align-items:center">'+x13i('pin',14)+x13e(im.municipio||'–')+' · '+x13e(im.uf||'')+'</span>'+(sess.admin?'<span class="dk"><b>'+x13e((sess.unOf&&sess.unOf[id])||im.un||'UTE')+'</b></span>':'')+(im.dContrato?'<span class="dk" style="display:inline-flex;gap:5px;align-items:center">'+x13i('cal',14)+'Contratação '+fmtD(im.dContrato)+'</span>':'')+(im.sncr?'<span style="display:inline-flex;gap:5px;align-items:center"><b>SNCR '+x13e(im.sncr)+'</b><button type="button" data-x="copy" title="Copiar SNCR" style="border:0;background:none;color:inherit;cursor:pointer;padding:0">'+x13i('copy',13)+'</button></span>':'')+(im.aEnt?'<span class="dk" style="display:inline-flex;gap:5px;align-items:center">'+x13i('ater',14)+x13e(im.aEnt)+'</span>':'')+'</div></div><div class="x13-acts">'+(!sess.admin?'':'<button type="button" class="x13-btn" data-x="lecom" title="Busca no Obter Crédito e completa tudo o que estiver vazio neste imóvel: dados do imóvel, beneficiários, valores de SIB e ATER, pagamento inicial e itens do SIB. Não apaga nem troca o que já foi preenchido.">'+x13i('sync',15)+'Atualizar via Obter Crédito</button>')+'<button type="button" class="x13-btn" data-x="of" title="Gerar ofício ao banco, com a tabela anexa no mesmo PDF">'+x13i('file',15)+'Gerar ofício ao banco</button>'+(sess.admin?'<button type="button" class="x13-btn" data-x="rem" title="Remanejar valores entre despesas (ITBI, cartório, georreferenciamento) e SIB, com registro e estorno">'+x13i('sync',15)+'Remanejar valores'+(remQtd(id)?' ('+remQtd(id)+')':'')+'</button>':'')+'<button type="button" class="x13-btn dk" data-x="dados">'+x13i('edit',15)+'Editar dados</button></div></div><div class="x13-tabs" role="tablist">'+T.map(([k,t,icn,cl,n,nc])=>'<button type="button" role="tab" class="x13-tab '+cl+(ui.tab13===k?' on':'')+'" data-k="'+k+'">'+x13i(icn,17)+'<span class="lb">'+t+'</span>'+(n?'<span class="n '+nc+'">'+n+'</span>':'')+'</button>').join('')+'</div></section>');
+  const el=x13el('<section class="x13-card tp x13-head"><div class="x13-top"><div><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div class="x13-h1">'+x13e(im.nome||'Imóvel sem nome')+'</div>'+chip+'</div><div class="x13-meta"><span style="display:inline-flex;gap:5px;align-items:center">'+x13i('pin',14)+x13e(im.municipio||'–')+' · '+x13e(im.uf||'')+'</span>'+(sess.admin?'<span class="dk"><b>'+x13e((sess.unOf&&sess.unOf[id])||im.un||'UTE')+'</b></span>':'')+(im.dContrato?'<span class="dk" style="display:inline-flex;gap:5px;align-items:center">'+x13i('cal',14)+'Contratação '+fmtD(im.dContrato)+'</span>':'')+(im.sncr?'<span style="display:inline-flex;gap:5px;align-items:center"><b>SNCR '+x13e(im.sncr)+'</b><button type="button" data-x="copy" title="Copiar SNCR" style="border:0;background:none;color:inherit;cursor:pointer;padding:0">'+x13i('copy',13)+'</button></span>':'')+(im.aEnt?'<span class="dk" style="display:inline-flex;gap:5px;align-items:center">'+x13i('ater',14)+x13e(im.aEnt)+'</span>':'')+'</div></div><div class="x13-acts">'+((sess.admin||(sess.uf&&!ui.ro))?'<button type="button" class="x13-btn" data-x="lecom" title="'+(sess.admin?'Consulta no Obter Crédito o que seria trazido para este imóvel (dados, beneficiários, valores e itens do SIB). Somente consulta: nada é gravado.':'Busca no Obter Crédito e mostra o que será completado neste imóvel: dados do imóvel, beneficiários, valores de SIB e ATER, pagamento inicial e itens do SIB. Só preenche o que está vazio; você confirma antes de gravar.')+'">'+x13i('sync',15)+(sess.admin?'Consultar Obter Crédito':'Atualizar via Obter Crédito')+'</button>':'')+'<button type="button" class="x13-btn" data-x="of" title="Gerar ofício ao banco, com a tabela anexa no mesmo PDF">'+x13i('file',15)+'Gerar ofício ao banco</button>'+(sess.admin?'<button type="button" class="x13-btn" data-x="rem" title="Remanejar valores entre despesas (ITBI, cartório, georreferenciamento) e SIB, com registro e estorno">'+x13i('sync',15)+'Remanejar valores'+(remQtd(id)?' ('+remQtd(id)+')':'')+'</button>':'')+'<button type="button" class="x13-btn dk" data-x="dados">'+x13i('edit',15)+'Editar dados</button></div></div><div class="x13-tabs" role="tablist">'+T.map(([k,t,icn,cl,n,nc])=>'<button type="button" role="tab" class="x13-tab '+cl+(ui.tab13===k?' on':'')+'" data-k="'+k+'">'+x13i(icn,17)+'<span class="lb">'+t+'</span>'+(n?'<span class="n '+nc+'">'+n+'</span>':'')+'</button>').join('')+'</div></section>');
   el.querySelectorAll('.x13-tab').forEach(b=>b.addEventListener('click',()=>x13Tab(b.dataset.k)));
   /* escolher o beneficiário uma vez, acima do menu: vale para SAT + Acessórias, SIB e ATER */
   if(['pag','sib','ater'].includes(ui.tab13)){
@@ -2818,7 +2819,7 @@ function x13Ben(id){
       bt.innerHTML='<span class="ic">'+x13i(k,26)+'</span><span class="pl"><small>'+t+'</small><b>'+x13e(v)+'</b>'+(pc==null?'':'<span class="pbar"><i style="width:'+pc+'%"></i></span>')+(extra?'<em>'+x13e(extra)+'</em>':'')+'</span><span class="pa">Abrir<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span>';
       bt.addEventListener('click',()=>x13Pop(id,bid,k));return bt};
     const pS=sv.valor>0?Math.min(100,Math.round(sv.lib/sv.valor*100)):0,pA=at.total>0?Math.min(100,Math.round(at.pago/at.total*100)):0;
-    const rw=h('div',{class:'x13-brow'},h('div',{class:'x13-bid'},h('span',{class:'x13-nm'},h('b',{text:b.nome||'(sem nome)'}),icoBtn('search','Buscar este beneficiário no Obter Crédito e completar os dados em branco',()=>lecRapida(bid),'lupa adm-keep')),h('span',{class:'hint2',text:b.cpf?'CPF '+cpfF(b.cpf):'CPF não informado'}),(ui.ro&&!sess.admin)?null:(()=>{const ps=[];
+    const rw=h('div',{class:'x13-brow'},h('div',{class:'x13-bid'},h('span',{class:'x13-nm'},h('b',{text:b.nome||'(sem nome)'}),icoBtn('search',(sess.admin||ui.ro)?'Consultar no Obter Crédito os itens do SIB e os dados deste CPF (somente consulta)':'Ver no Obter Crédito os itens do SIB e os dados deste CPF e lançar neste beneficiário',()=>lecModal(bid,(S.benef[bid]||{}).cpf),'lupa adm-keep')),h('span',{class:'hint2',text:b.cpf?'CPF '+cpfF(b.cpf):'CPF não informado'}),(ui.ro&&!sess.admin)?null:(()=>{const ps=[];
         if(!ui.ro){const ed=h('button',{type:'button',class:'x13-bab',title:'Editar nome, CPF e dados do beneficiário',onclick:()=>{ui.editB.add(bid);x13Pop(id,bid,'sib')}});ed.innerHTML=x13i('edit',14)+'<span>Editar</span>';ps.push(ed)}
         ps.push(admDelBenBtn(bid,'x13-bab dg adm-keep'));
         return h('span',{class:'x13-bact'},...ps)})()),
@@ -6038,6 +6039,22 @@ async function lecBuscarSncr(sn){
   if(!ok.size)return [];
   return lecMontar(todos.filter(p=>ok.has(String(p.processo||'').trim())));
 }
+/* prévia do Obter Crédito: roda a importação numa "cópia" (sem gravar), mostra o que mudaria e só aplica se o estado confirmar */
+function lecSnap(id){const o={im:JSON.parse(JSON.stringify(S.imoveis[id]||null)),d:{}};['benef','lib','pag'].forEach(c=>{o.d[c]={};Object.entries(S[c]).forEach(([k,v])=>{if(v&&v.imovelId===id)o.d[c][k]=JSON.parse(JSON.stringify(v))})});return o}
+function lecRestore(id,o){
+  if(o.im&&S.imoveis[id]){const t=S.imoveis[id];Object.keys(t).forEach(k=>delete t[k]);Object.assign(t,o.im)}
+  ['benef','lib','pag'].forEach(c=>{Object.entries(S[c]).forEach(([k,v])=>{if(v&&v.imovelId===id&&!o.d[c][k])delete S[c][k]});
+    Object.entries(o.d[c]).forEach(([k,v])=>{const t=S[c][k];if(t){Object.keys(t).forEach(x=>delete t[x]);Object.assign(t,v)}else S[c][k]=v})});dv++}
+function lecPrevia(id,R,ro,aplicar){
+  busy13Off();
+  const im=S.imoveis[id]||{};
+  const itens=R.pr.map(t=>h('li',{text:t}));
+  openModal('Obter Crédito · '+(im.nome||'imóvel'),h('div',{class:'mbody'},
+    h('p',{text:ro?'Consulta ao Obter Crédito. Isto é o que seria trazido para este imóvel. Nada foi gravado.':'O Obter Crédito trouxe o que está abaixo. Só entra o que está vazio no sistema: nada do que já foi preenchido é trocado.'}),
+    h('ul',null,...itens),
+    R.falta.length?h('p',{class:'hint2',text:'O Obter Crédito não informou: '+R.falta.join(', ')+'.'}):null,
+    ro?h('div',{class:'mrow mfoot'},h('button',{class:'btn keepbtn',type:'button',text:'Fechar',onclick:closeModal}))
+      :h('div',{class:'mrow mfoot'},h('button',{class:'btn keepbtn',type:'button',text:'Cancelar',onclick:closeModal}),h('button',{class:'btn primary keepbtn',type:'button',text:'Aplicar neste imóvel',onclick:()=>{closeModal();aplicar()}}))))}
 async function sncrLupa(id){
   const cps=benOf(id).map(b=>cpfD(b.cpf)).filter(c=>c.length===11);
   const sn=String((S.imoveis[id]||{}).sncr||'').replace(/\D/g,'');
@@ -6056,6 +6073,7 @@ async function sncrLupa(id){
       if(!sn&&campos.every(k=>ac[k]))break;
     }
     if(!achou){toast('O Obter Crédito não trouxe SNCR nem outros dados para este imóvel. Digite manualmente.');return}
+    const roda=()=>{
     const im=S.imoveis[id],pr=[];
     if(ac.sncr&&!im.sncr){im.sncr=ac.sncr;pr.push('SNCR')}
     if((!im.nome||/^novo im[óo]vel$/i.test(im.nome.trim()))&&ac.imovel){im.nome=tc(ac.imovel);pr.push('imóvel')}
@@ -6078,8 +6096,11 @@ async function sncrLupa(id){
     if(feito.size)pr.push('Completado: '+[...feito].join(', '));if(itens.size)pr.push('Pagamento inicial: '+[...itens].join(', '));
     if(dupl)pr.push(dupl+' CPF(s) ignorado(s) por já existirem em outro imóvel');
     const falta=[!(ac.aterCnpj||im.aCnpj)?'CNPJ da ATER':''].filter(Boolean);
-    if(pr.length||comp){flushNow();render()}
-    toast(pr.length?'Importado do Obter Crédito: '+pr.join(' · ')+'.'+(falta.length?' O Obter Crédito não informou: '+falta.join(', ')+'.':''):'Os campos já estavam preenchidos'+(falta.length?'; o Obter Crédito não informou '+falta.join(', ')+'.':'.'))
+    return {pr,comp,falta,dupl}};
+    const ro=!(canW()&&!ui.ro);
+    const snap=lecSnap(id);let R;lecDry=true;try{R=roda()}finally{lecDry=false;lecRestore(id,snap)}
+    if(!R.pr.length&&!R.comp){toast('Os campos já estavam preenchidos'+(R.falta.length?'; o Obter Crédito não informou '+R.falta.join(', ')+'.':'.'));return}
+    lecPrevia(id,R,ro,()=>{const X=roda();flushNow();render();toast('Importado do Obter Crédito: '+X.pr.join(' · ')+'.'+(X.falta.length?' O Obter Crédito não informou: '+X.falta.join(', ')+'.':''))});
   }catch(e){toast(e.message||'Falha na consulta ao Obter Crédito.')}
 }
 
@@ -6225,6 +6246,16 @@ async function usuariosModal(){
   const st={lista:[],edit:null,msg:'',busy:true};
   const body=h('div',{class:'mbody lote'});
   const chamar=async(acao,extra)=>{st.busy=true;draw();try{const j=await api({action:acao,code:sess.code,...(extra||{})});if(j.ok){if(j.usuarios){st.lista=j.usuarios;if(acao!=='acessoSenhas'){const ls=st.lista.filter(x=>x.tem).map(x=>x.login);if(ls.length){try{const k=await api({action:'acessoSenhas',code:sess.code,logins:ls});if(k&&k.ok)st.pw=k.senhas}catch(e){}}}}st.busy=false;return j}st.msg=j.err==='sessao'?'':(j.err||'Não foi possível concluir.');}catch(e){st.msg=e.message||'Sem conexão.'}st.busy=false;return null};
+  const listaSenhas=()=>{   // lista das senhas atuais dos estados, para copiar ou baixar em HTML
+    const L=st.lista.filter(u=>u.perfil!=='admin'&&st.pw&&st.pw[u.login]);
+    const tx=()=>'Usuário\tEstado\tUnidade\tSenha\tSituação\n'+L.map(u=>[u.login,u.uf,u.un||'UTE',st.pw[u.login],u.ativo?'Liberado':'Bloqueado'].join('\t')).join('\n');
+    const bc=h('button',{class:'btn small',type:'button',text:'Copiar lista de senhas',disabled:!L.length,onclick:async()=>{await copiaTxt(tx());toast(L.length+' senhas copiadas (cole no Excel ou no e-mail).')}});
+    const bd=h('button',{class:'btn small',type:'button',text:'Baixar lista em HTML',disabled:!L.length,onclick:()=>{
+      const esc=x=>String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+      const lin=L.map(u=>'<tr><td>'+esc(u.login)+'</td><td>'+esc(u.uf)+'</td><td>'+esc(u.un||'UTE')+'</td><td class="s">'+esc(st.pw[u.login])+'</td><td>'+(u.ativo?'Liberado':'Bloqueado')+'</td></tr>').join('');
+      const doc='<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Senhas dos estados</title><style>body{font-family:Segoe UI,Arial,sans-serif;margin:24px;color:#0b1f44}table{border-collapse:collapse}td,th{border:1px solid #c9d3e6;padding:6px 12px;text-align:left}th{background:#0b3a7a;color:#fff}.s{font-family:Consolas,monospace;font-weight:700;user-select:all}button{margin:0 0 14px;padding:8px 14px}</style></head><body><h2>Senhas dos estados · NSM-SIB/ATER</h2><p>Gerado em '+new Date().toLocaleString('pt-BR')+'. Documento confidencial: entregue cada senha só ao respectivo estado.</p><button onclick="navigator.clipboard.writeText(document.getElementById(\'t\').innerText)">Copiar tabela</button><table id="t"><tr><th>Usuário</th><th>Estado</th><th>Unidade</th><th>Senha</th><th>Situação</th></tr>'+lin+'</table></body></html>';
+      const a=h('a',{href:URL.createObjectURL(new Blob([doc],{type:'text/html'})),download:'senhas-estados.html'});document.body.append(a);a.click();a.remove()}});
+    return h('div',{class:'ofc',style:'margin:6px 0;align-items:center;flex-wrap:wrap;gap:8px'},h('b',{text:'Lista de senhas:'}),bc,bd)};
   const lote=()=>{   // libera ou bloqueia vários estados de uma vez (todos, só UTE ou só UGE)
     const gr=selEl([['todos','Todos os estados'],['UTE','Todas as UTE'],['UGE','Todas as UGE']],'todos',()=>{},'Grupo');
     const mk=(txt,lib)=>{const b=h('button',{class:'btn small',type:'button',text:txt});b.addEventListener('click',async()=>{
@@ -6256,7 +6287,7 @@ async function usuariosModal(){
       if(j)st.msg='Usuário '+lg+' criado com a senha: '+sen+' — repasse por um canal seguro.';draw()}});
     body.replaceChildren(...[
       h('p',{class:'hint2',text:'Cada estado tem um usuário (sigla) com a senha que você definiu. O usuário não troca a senha: só você altera, bloqueia ou exclui. Um estado pode ter um usuário por unidade (UTE e UGE): cada unidade vê só os imóveis que ela cadastrou, e o CPF continua único em todo o estado. Os usuários já existentes são da UTE. e as gravações de cada perfil aparecem na Auditoria. Todo usuário de estado nasce bloqueado: marque Liberado quando entregar o acesso (desmarcar bloqueia de novo).'}),
-      msg,lote(),st.busy&&!st.lista.length?h('p',{class:'hint2',text:'Carregando…'}):h('div',{class:'scroll'},h('table',{class:'lote-tab'},h('thead',null,h('tr',null,['Usuário','Estado','Senha','Situação','Liberado','Ações'].map(t=>h('th',{text:t})))),h('tbody',null,...linhas))),
+      msg,lote(),listaSenhas(),st.busy&&!st.lista.length?h('p',{class:'hint2',text:'Carregando…'}):h('div',{class:'scroll'},h('table',{class:'lote-tab'},h('thead',null,h('tr',null,['Usuário','Estado','Senha','Situação','Liberado','Ações'].map(t=>h('th',{text:t})))),h('tbody',null,...linhas))),
       h('h3',{text:'Novo usuário',style:'margin:8px 0 0;font-size:14px'}),
       h('div',{class:'mrow'},h('label',null,'Usuário',nl),h('label',null,'Estado',nu),h('label',null,'Unidade',nun),h('label',null,'Nome',nn),h('label',null,'Senha',h('div',{class:'ofc'},ns,h('button',{class:'btn small',type:'button',text:'Gerar',onclick:()=>{ns.value=senhaAleatoria()}}))),criar)].filter(Boolean));
   };
@@ -6301,15 +6332,19 @@ async function auditoriaModal(){
 
 /* ============ excluir vários imóveis ============ */
 function exclModal(ids){
-  const n=ids.length;
-  const go_=h('button',{class:'btn danger keepbtn',type:'button',text:'Excluir '+n+(n===1?' imóvel':' imóveis'),onclick:()=>{
+  ids=ids.filter(id=>S.imoveis[id]);const n=ids.length;if(!n)return;
+  const conf=h('input',{type:'text',inputmode:'numeric',autocomplete:'off','aria-label':'Digite '+n+' para confirmar',placeholder:String(n),style:'width:90px;text-align:center'});
+  const go_=h('button',{class:'btn danger keepbtn',type:'button',text:'Excluir '+n+(n===1?' imóvel':' imóveis'),style:'background:#B42318;color:#fff;border-color:#B42318;font-weight:700',disabled:true,onclick:()=>{
+    if(conf.value.trim()!==String(n))return;
     ids.forEach(id=>{['benef','lib','pag'].forEach(c=>Object.entries(S[c]).forEach(([k,d])=>{if(d.imovelId===id)removeDoc(c,k)}));removeDoc('imoveis',id)});
     ui.selMode=false;ui.sel=new Set();closeModal();flushNow();ui.view='geral';store('pncf.view','geral');render();toast(n+(n===1?' imóvel excluído.':' imóveis excluídos.'))}});
+  conf.addEventListener('input',()=>{go_.disabled=conf.value.trim()!==String(n)});
   const nomes=ids.slice(0,8).map(id=>(S.imoveis[id]||{}).nome||'(sem nome)');
   openModal('Excluir imóveis selecionados',h('div',{class:'mbody'},
-    h('p',{text:'Você vai excluir '+n+(n===1?' imóvel':' imóveis')+', com todos os beneficiários, liberações e pagamentos. Não dá para desfazer.'}),
+    h('p',{text:'Você vai excluir '+n+(n===1?' imóvel':' imóveis')+(sess.admin?'':' de '+(sess.uf||'seu estado'))+', com todos os beneficiários, liberações e pagamentos. Não dá para desfazer pelo sistema.'}),
     h('ul',null,...nomes.map(t=>h('li',{text:t})),n>8?h('li',{text:'e mais '+(n-8)+'…'}):null),
-    h('div',{class:'mrow mfoot'},h('button',{class:'btn',type:'button',text:'Cancelar',onclick:closeModal}),go_)))}
+    h('label',{class:'inl'},'Para confirmar, digite '+n+': ',conf),
+    h('div',{class:'mrow mfoot'},h('button',{class:'btn keepbtn',type:'button',text:'Cancelar',onclick:closeModal}),go_)))}
 /* ============ replicar datas e valores para todos os beneficiários ============ */
 function replicaModal(tipo,rid){
   const sib=tipo==='lib',src=S[tipo][rid];if(!src)return;const imv=src.imovelId;
@@ -6412,13 +6447,13 @@ function lecPreencher(bid,r,usaServ){
   const imVazio=!im.nome;
   if(!im.nome&&r.imovel){im.nome=r.imovel;ch=true}if(!im.aEnt&&r.ater){im.aEnt=tc(r.ater);ch=true}if(!im.aCnpj&&r.aterCnpj){im.aCnpj=cnpjF(r.aterCnpj);ch=true}if(!im.municipio&&r.municipio){im.municipio=r.municipio;ch=true}if(!im.sncr&&r.sncr){im.sncr=r.sncr;ch=true}if(r.uf&&((!im.uf&&!ui.uf)||(imVazio&&ufsPermitidas().includes(r.uf)&&r.uf!==im.uf))){im.uf=r.uf;ch=true}if(ch)persist('imoveis',id);
 }
-function lecAplicarB(bid,r,usaServ){{const u=cpfDup(bid,r.cpf);if(u){closeModal();toast('Este CPF já está cadastrado para '+(u.nome||'um beneficiário')+'. Nada foi duplicado.');return}}lecPreencher(bid,r,usaServ);const d=S.benef[bid];closeModal();ui.openB.add(bid);(ui.openA=ui.openA||new Set()).add(bid);flushNow();render();toast('Dados importados para '+(d.nome||'o beneficiário')+'.'+(lecItensAplicar.msg||'')+' Confira antes de seguir.')}
+function lecAplicarB(bid,r,usaServ){if(ui.ro||!canW())return;{const u=cpfDup(bid,r.cpf);if(u){closeModal();toast('Este CPF já está cadastrado para '+(u.nome||'um beneficiário')+'. Nada foi duplicado.');return}}lecPreencher(bid,r,usaServ);const d=S.benef[bid];closeModal();ui.openB.add(bid);(ui.openA=ui.openA||new Set()).add(bid);flushNow();render();toast('Dados importados para '+(d.nome||'o beneficiário')+'.'+(lecItensAplicar.msg||'')+' Confira antes de seguir.')}
 function lecModal(bid,raw){
   const lst=cpfLista(raw);if(lst.length>1){lecLote(S.benef[bid].imovelId,lst,bid);return}
-  const d=cpfD(raw);
-  if(d.length!==11){toast('Digite o CPF completo (11 números, com ou sem pontos) e clique na lupa.');return}
-  {const u=cpfDup(bid,d);if(u){const cur=S.benef[bid];if(cur&&!cur.nome&&!N(cur.sibValor)){ui.editB.delete(bid);removeDoc('benef',bid)}toast('Este CPF já está cadastrado para '+(u.nome||'um beneficiário')+(u.imv?' ('+u.imv+')':'')+'. Abri o cadastro existente: nada foi duplicado.');ui.openB.add(u.id);(ui.openA=ui.openA||new Set()).add(u.id);go(u.imovelId,true);return}}
-  S.benef[bid].cpf=d;persist('benef',bid);
+  const d=cpfD(raw),RO=!(canW()&&!ui.ro);
+  if(d.length!==11){toast(RO?'Este beneficiário não tem CPF completo para consultar.':'Digite o CPF completo (11 números, com ou sem pontos) e clique na lupa.');return}
+  if(!RO){const u=cpfDup(bid,d);if(u){const cur=S.benef[bid];if(cur&&!cur.nome&&!N(cur.sibValor)){ui.editB.delete(bid);removeDoc('benef',bid)}toast('Este CPF já está cadastrado para '+(u.nome||'um beneficiário')+(u.imv?' ('+u.imv+')':'')+'. Abri o cadastro existente: nada foi duplicado.');ui.openB.add(u.id);(ui.openA=ui.openA||new Set()).add(u.id);go(u.imovelId,true);return}}
+  if(!RO&&S.benef[bid].cpf!==d){S.benef[bid].cpf=d;persist('benef',bid)}
   const out=h('div',{class:'lec-out'});
   const st=m=>{if(/^Consultando/.test(m))busy13(m);out.replaceChildren(h('p',{class:'hint2'+(/^Consultando/.test(m)?' wait':''),text:m}))};
   const show=rs=>{busy13Off();
@@ -6426,9 +6461,9 @@ function lecModal(bid,raw){
     out.replaceChildren(...rs.map(r=>{const sv=h('input',{type:'checkbox',checked:true});
       return h('div',{class:'lec-card'},r.demo?h('div',{class:'pill warn',text:'Dados fictícios de demonstração — nada veio do Obter Crédito'}):null,
         lecItensBox2(r),h('div',{class:'lec-grid'},...[['Beneficiário',r.nome||'–'],['CPF',cpfF(r.cpf)],['Processo',r.processo],['Etapa',(r.atividade||'–')+(r.status?' · '+r.status:'')],['Imóvel',r.imovel||'–'],...(r.ater?[['Entidade de ATER',r.ater+(r.aterCnpj?' · CNPJ '+cnpjF(r.aterCnpj):'')]]:[]),['Município / UF',[r.municipio,r.uf].filter(Boolean).join(' / ')||'–'],['Entidade de ATER',r.ater||'–'],['Linha de financiamento',r.linha||'–'],['Estado civil',r.estCivil||'–'],['Cônjuge',r.conjuge?r.conjuge+(r.cpfConj?' · '+r.cpfConj:''):'–'],['SIB',r.temMinuta?brl(r.sib):'sem minuta'],['Itens do SIB',(r.itens&&r.itens.length)?r.itens.length+' item(ns) · soma '+brl(lecItensSoma(r)):'o Obter Crédito não detalhou os itens'+(lecSibProxy.info&&lecSibProxy.info.erro?' ('+lecSibProxy.info.erro+')':'')],['Elaboração do projeto',r.temMinuta?brl(r.elab):'–'],['Serviços de ATER',r.temMinuta?brl(r.serv):'–'],['Capacitação inicial',r.cap?brl(r.cap):'–'],['Laudo',r.laudo?brl(r.laudo):'–'],['PAA ou PNAE',r.paa?brl(r.paa):'–'],['Pronaf-A',r.pronaf?brl(r.pronaf):'–'],['Produção',r.prod?brl(r.prod):'–'],['SAT (terra)',r.sat?brl(r.sat):'–'],['ITBI',r.itbi?brl(r.itbi):'–'],['Cartório',r.cart?brl(r.cart):'–'],['Georreferenciamento',r.geo?brl(r.geo):'–'],['Total',r.total?brl(r.total):'–']].map(([k,v])=>h('div',{class:'bf'},h('span',{class:'lab',text:k}),h('span',{class:'val',text:v})))),
-        h('div',{class:'mrow mfoot'},h('label',{class:'inl'},sv,'Usar “Serviços de ATER” no valor da parcela (regra anual: 5 parcelas) — conferir depois'),h('button',{class:'btn primary keepbtn',type:'button',text:'Importar para este beneficiário',onclick:()=>lecAplicarB(bid,r,sv.checked)})))}))};
+        RO?h('div',{class:'mrow mfoot'},h('span',{class:'hint2',text:'Somente consulta: o gestor nacional vê os itens, mas não lança no beneficiário.'})):h('div',{class:'mrow mfoot'},h('label',{class:'inl'},sv,'Usar “Serviços de ATER” no valor da parcela (regra anual: 5 parcelas) — conferir depois'),h('button',{class:'btn primary keepbtn',type:'button',text:'Importar para este beneficiário',onclick:()=>lecAplicarB(bid,r,sv.checked)})))}))};
   const fail=e=>{busy13Off();out.replaceChildren(h('div',{class:'empty'},h('b',{text:'Não consegui consultar o Obter Crédito'}),e.message,h('div',{style:'margin-top:8px'},h('button',{class:'btn small',type:'button',text:'Ver com dados de demonstração',onclick:()=>show(lecDemo())}))));};
-  openModal('Importar dados do Obter Crédito · CPF '+cpfF(d),h('div',{class:'mbody'},out,h('p',{class:'hint2'},'Para testar sem consultar o Obter Crédito, use o CPF fictício 529.982.247-25: ',h('button',{class:'linkbtn',type:'button',text:'ver demonstração',onclick:()=>show(lecDemo())}))));
+  openModal((RO?'Consultar no Obter Crédito':'Importar dados do Obter Crédito')+' · CPF '+cpfF(d),h('div',{class:'mbody'},out,h('p',{class:'hint2'},'Para testar sem consultar o Obter Crédito, use o CPF fictício 529.982.247-25: ',h('button',{class:'linkbtn',type:'button',text:'ver demonstração',onclick:()=>show(lecDemo())}))));
   if(d===CPF_TESTE)show(lecDemo()),out.prepend(h('p',{class:'hint2',text:'Este é o CPF de teste: abaixo, dados de demonstração. Para consultar o Obter Crédito de verdade, use um CPF real.'}));
   else{st('Consultando Obter Crédito… pode levar alguns segundos.');lecBuscar(d).then(show).catch(fail)}
 }
