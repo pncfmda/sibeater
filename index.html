@@ -6603,7 +6603,7 @@ async function enter(cred,manter,barra){   // barra: mostra a barra de progresso
     const j=typeof cred==='string'?await api({action:'resume',code:cred}):await api({action:'login',usuario:cred.usuario,senha:cred.senha});
     if(!j.ok){setStatus('err','Não entrou');if(!ui.login){ui.login=true;render()}try{sessionStorage.removeItem('pncf.sess')}catch(e){}return /^(Código inválido|Estado inválido)/.test(j.err||'')?'O script do Google está desatualizado: cole o novo Code.gs e publique uma nova versão da implantação.':j.err==='sessao'?'Sessão encerrada. Entre novamente.':(j.err||'Não foi possível entrar')}
     const code=j.token||cred; sess.login=j.usuario&&j.usuario.login||''; sess.lecom=(j.cfg&&j.cfg.lecom)||'';sess.lecomAnt=(j.cfg&&j.cfg.lecomAnt)||'';
-    COLS.forEach(c=>{S[c]={}}); dirtyI.clear(); delI.clear(); hydrating.clear(); sess.vs={}; ui.trPrev={}; dv++;
+    ui.selMode=false;ui.sel=new Set();COLS.forEach(c=>{S[c]={}}); dirtyI.clear(); delI.clear(); hydrating.clear(); sess.vs={}; ui.trPrev={}; dv++;
     if(j.admin){
       sess.admin=true;ui.ro=true;ui.uf=null;sess.uf=null; ui.g.dim='estado'; sess.ufs=j.ufs||[]; sess.code=code; const all=j.all||{};
       let feito=0; const tot=sess.ufs.length, fila=[];
@@ -6635,7 +6635,7 @@ async function enter(cred,manter,barra){   // barra: mostra a barra de progresso
     ui.login=false; ui.view=(manter&&vw0&&vw0!=='geral'&&S.imoveis[vw0])?vw0:'geral'; setStatus('ok','Conectado'); render(); if(manter&&ui.view===vw0)window.scrollTo(0,y0); return null;
   }catch(e){setStatus('err','Sem conexão');if(!ui.login){ui.login=true;render()}return e.message||'Falha de conexão'}
 }
-function logout(){dcClear();try{sessionStorage.removeItem('pncf.sess')}catch(e){}sess.uf=null;sess.admin=false;sess.stOf={};sess.code=null;sess.login='';sess.vs={};ui.ro=false;ui.uf=null;ui.f={q:'',uf:[],mun:''};ui.x13BenSel='';ui.pickB=null;COLS.forEach(c=>{S[c]={}});dirtyI.clear();delI.clear();dv++;document.getElementById('banner').replaceChildren();ui.login=true;setStatus('ok','Desconectado');render()}
+function logout(){ui.selMode=false;ui.sel=new Set();dcClear();try{sessionStorage.removeItem('pncf.sess')}catch(e){}sess.uf=null;sess.admin=false;sess.stOf={};sess.code=null;sess.login='';sess.vs={};ui.ro=false;ui.uf=null;ui.f={q:'',uf:[],mun:''};ui.x13BenSel='';ui.pickB=null;COLS.forEach(c=>{S[c]={}});dirtyI.clear();delI.clear();dv++;document.getElementById('banner').replaceChildren();ui.login=true;setStatus('ok','Desconectado');render()}
 
 /* ============ início ============ */
 /* Proteção contra perda de dados: enquanto há lançamento sendo salvo (ou ainda por salvar), não deixa sair sem avisar */
