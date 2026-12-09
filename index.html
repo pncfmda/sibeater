@@ -4819,7 +4819,8 @@ const piF=(k,p)=>'pi'+k[0].toUpperCase()+k.slice(1)+p;                       // 
 const iniOn=(b,k)=>k==='sat'||!!b[piF(k,'On')];
 const iniIdx=k=>INI.findIndex(x=>x.k===k);
 function iniVal(b,k){if(b._s)return N((b._pi||[])[iniIdx(k)*2]);return iniOn(b,k)?N(b[piF(k,'V')]):0}   // beneficiário "resumido" (índice) usa os valores do índice
-function iniDat(b,k){if(b._s)return (b._pi||[])[iniIdx(k)*2+1]||'';return iniOn(b,k)&&N(b[piF(k,'V')])>0?(b[piF(k,'D')]||''):''}
+function iniDat(b,k){const dc=b.sibData||b.aData||'';   /* na contratação o pagamento inicial já está pago: sem data lançada, vale a data de contratação */
+  if(b._s){const v=N((b._pi||[])[iniIdx(k)*2]);return (b._pi||[])[iniIdx(k)*2+1]||(v>0?dc:'')}return iniOn(b,k)&&N(b[piF(k,'V')])>0?(b[piF(k,'D')]||dc):''}
 function piEnt(b){const a=[];let any=false;INI.forEach(x=>{const v=iniVal(b,x.k),d=iniDat(b,x.k);a.push(v>0?v:null,d);if(v>0)any=true});return any?{pi:a}:{}}
 function iniBen(b){const o={};let ac=0;INI.forEach(x=>{o[x.k]=iniVal(b,x.k);if(x.k!=='sat')ac+=o[x.k]});o.acess=ac;o.total=o.sat+ac;return o}
 function iniImv(id){
@@ -4853,7 +4854,7 @@ function donutCnt(canvas,labels,vals,colors,key){
 
 /* ----- visão do imóvel ----- */
 function iniSituacao(bid,x){
-  return ()=>{const b=S.benef[bid];if(!b)return ['',''];const v=iniVal(b,x.k),ct=N(b[piF(x.k,'Ct')]),d=b[piF(x.k,'D')];
+  return ()=>{const b=S.benef[bid];if(!b)return ['',''];const v=iniVal(b,x.k),ct=N(b[piF(x.k,'Ct')]),d=iniDat(b,x.k);
     if(!(v>0))return ct>0?['A lançar','info']:['Sem valor','mute'];
     if(!d)return ['Falta a data','warn'];
     if(ct>0&&v>ct+0.005)return ['Acima do contratado','bad'];
