@@ -4780,7 +4780,8 @@ function pagsBlock(b){const bid=b.id,ps=sorted('pag',d=>d.benefId===bid);
     ui.ro?null:h('div',{class:'rowtools'},add,gen))}
 function genFor(bid){const b=S.benef[bid];if(!b)return 0;const pj=b.aData?addM(b.aData,1):null,pjIso=pj?iso(pj):'';const ex=sorted('pag',d=>d.benefId===bid),have=new Set(ex.map(p=>p.item));let n=0;
   ex.forEach(p=>{if(p.item==='Elaboração do Projeto'&&!p.prazo&&pjIso){S.pag[p.id].prazo=pjIso;persist('pag',p.id);n++}});
-  aterItens(b).forEach(it=>{if(it.valor>0&&!have.has(it.label)){addDoc('pag',{imovelId:b.imovelId,benefId:bid,item:it.label,prazo:it.label==='Elaboração do Projeto'?pjIso:'',dRel:'',dApr:'',dSolic:'',dec:'',dPag:'',vPago:null,obs:''});n++}});return n}
+  const dPj=(()=>{const d=b.aData?pd(b.aData):null;if(!d)return '';d.setDate(d.getDate()+30);return iso(d)})();   /* projeto produtivo: presume-se pago 30 dias após a contratação */
+  aterItens(b).forEach(it=>{if(it.valor>0&&!have.has(it.label)){const pj0=it.label==='Elaboração do Projeto'&&dPj;addDoc('pag',{imovelId:b.imovelId,benefId:bid,item:it.label,prazo:it.label==='Elaboração do Projeto'?pjIso:'',dRel:'',dApr:'',dSolic:'',dec:'',dPag:pj0||'',vPago:pj0?it.valor:null,obs:''});n++}});return n}
 function part2Ater(id,bs){
   const items=inImv('pag',id);
   const heads=[['Beneficiário',1],['Item',1],['Período de referência'],['Valor previsto'],['Valor pago',1],['Data da autorização de pagamento',1],['Situação'],['']];
