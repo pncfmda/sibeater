@@ -5269,7 +5269,7 @@ function visaoCompleta(id){
       ['ATER · total',tTot,INI_COR_ATER,[['Elaboração do projeto',brl(tP)],['Capacitação',brl(tC)],['Orientação (parcelas)',brl(tOr)],['Adicionais',brl(tAd)],['Pago',brl(tPg)]],stAt]];
     const soma=fat.reduce((z,f)=>z+f[1],0);
     const cv=h('canvas',{role:'img','aria-label':'Composição: SAT, Despesas Acessórias, SIB e ATER'});
-    fat[0].cont=sV>0;fat[1].cont=aV>0;   /* na contratação, SAT e despesas já estão pagos */
+    {const dc=b=>!!(b.sibData||b.aData);fat[0].cont=bs.some(b=>dc(b)&&iniVal(b,'sat')>0);fat[1].cont=bs.some(b=>dc(b)&&ac.some(x=>iniOn(b,x.k)&&iniVal(b,x.k)>0));}   /* na contratação, SAT e despesas já estão pagos */
     killChart('vc');
     body.replaceChildren(
       h('label',{class:'vc-sel'},h('span',{class:'lab',text:'Beneficiário'}),(()=>{const sel=h('select',{'aria-label':'Beneficiário da visão completa','data-keep':'1'},h('option',{value:'',text:'Todos os beneficiários ('+todos().length+')'}),...todos().map(b=>h('option',{value:b.id,text:(b.nome||'(sem nome)')+(b.cpf?' · '+cpfF(b.cpf):'')})));sel.value=ui.vcBen||'';sel.addEventListener('change',()=>{ui.vcBen=sel.value;desenha()});return sel})()),
