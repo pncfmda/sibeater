@@ -2906,7 +2906,7 @@ function x13Comp(id,k){
     const main=h('button',{type:'button',class:'x13-lbtn','data-keep':'0',onclick:go(sibk?'lib':'pag')});main.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'+'<span>'+(sibk?'Liberação de SIB em lote':'Pagamento de ATER em lote')+'</span>';
     const fab=h('button',{type:'button',class:'x13-fab','aria-label':'Lote',onclick:go(sibk?'lib':'pag')});fab.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'+'<span>Lote</span>';
     const ban=h('div',{class:'x13-lote'},x13el('<span class="x13-lico">'+ico+'</span>'),
-      h('div',{class:'x13-ltx'},h('b',{text:sibk?'Lançamento em lote':'Lote da ATER'}),h('span',{text:(sibk?'Itens, liberações e planilha do SIB em uma só janela.':'Cronograma, pagamentos e planilha em um só lugar.')+(nl?' · '+nl+' lote'+(nl>1?'s':'')+' já feito'+(nl>1?'s':'')+' (dá para desfazer).':'')})),
+      h('div',{class:'x13-ltx'},h('b',{text:sibk?'Liberação de SIB':'Pagamento de ATER'}),h('span',{text:(sibk?'Itens, liberações e planilha do SIB em uma só janela.':'Cronograma, pagamentos e planilha em um só lugar.')+(nl?' · '+nl+' lote'+(nl>1?'s':'')+' já feito'+(nl>1?'s':'')+' (dá para desfazer).':'')})),
       h('div',{class:'x13-lact'},main));
     sec.append(ban,fab)}
   let L=[];try{L=r13Linhas([id],{comp:new Set([ck])})}catch(e){}
@@ -6167,7 +6167,7 @@ function planilhaModal(id,modo,E,meta,volta){
 }
 function loteMatriz(id,modo){
   const sib=modo==='lib',im=S.imoveis[id],bs=benAt(id);
-  const modos=sib?[['lib','Liberar itens'],['item','Adicionar item a todos']]:[['pag','Pagar parcelas'],['cron','Gerar cronograma']];
+  const modos=sib?[['item','Itens'],['lib','Liberações']]:[['cron','Cronograma'],['pag','Pagamento']];
   const seg=h('div',{class:'decg lote-seg',role:'group','aria-label':'Tipo de lote'},...modos.map(([k,t])=>h('button',{type:'button',class:'segb'+(k===modo?' on':''),'aria-pressed':String(k===modo),text:t,onclick:()=>loteModal(id,k)})));
   const body=h('div',{class:'mbody lote'},seg);
   const cols=[],seen=new Set();
@@ -6296,7 +6296,7 @@ function loteModal(id,modo){
   const bs=benAt(id);if(!bs.length){toast('Este imóvel não tem beneficiários vigentes.');return}
   modo=modo||(sib?'lib':'pag');
   if(modo==='lib'||modo==='pag')return loteMatriz(id,modo);
-  const modos=sib?[['lib','Liberar item'],['item','Adicionar item a todos']]:[['pag','Pagar parcela'],['cron','Gerar cronograma']];
+  const modos=sib?[['item','Itens'],['lib','Liberações']]:[['cron','Cronograma'],['pag','Pagamento']];
   const seg=h('div',{class:'decg lote-seg',role:'group','aria-label':'Tipo de lote'},...modos.map(([k,t])=>h('button',{type:'button',class:'segb'+(k===modo?' on':''),'aria-pressed':String(k===modo),text:t,onclick:()=>loteModal(id,k)})));
   const body=h('div',{class:'mbody lote'},seg);
   const inp=(type,lab,ph)=>{const e=h('input',{type,'aria-label':lab,placeholder:ph||''});return e};
