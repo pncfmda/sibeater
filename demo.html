@@ -6229,7 +6229,7 @@ function loteMatriz(id,modo){
     const vis=()=>{const t=norm(q.value);return items.filter(it=>!t||norm(labOf(it)).includes(t))};
     const all=h('button',{type:'button',class:'mx-mini',text:'Todos',onclick:()=>{vis().forEach(it=>{if(freeOf(it))MS.add(keyOf(it))});recompute()}});
     const none=h('button',{type:'button',class:'mx-mini',text:'Nenhum',onclick:()=>{vis().forEach(it=>MS.delete(keyOf(it)));recompute()}});
-    const panel=h('div',{class:'mx-pp'},h('div',{class:'mx-ph'},q,all,none),list);
+    const panel=h('div',{class:'mx-pp'},h('div',{class:'mx-ph'},all,none,q),list);
     q.addEventListener('input',()=>upd());
     const upd=()=>{const st=list.scrollTop,v=vis();
       list.replaceChildren(...(v.length?v.map(it=>{const k=keyOf(it),fr=freeOf(it),cb=h('input',{type:'checkbox','aria-label':labOf(it)});cb.checked=MS.has(k);cb.disabled=!fr;cb.addEventListener('change',()=>{cb.checked?MS.add(k):MS.delete(k);recompute()});
