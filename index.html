@@ -1963,7 +1963,7 @@ html[data-theme="dark"] body:not(.on-login) .x13-pill .pa{color:#CFE0FF!importan
 
 /* ===== pizza 3D decorada e mapa 3D ===== */
 body:not(.on-login) .x13-pie3d .fg{cursor:pointer;transition:transform .28s cubic-bezier(.2,.8,.2,1);outline:none}
-body:not(.on-login) .x13-pie3d .fg.on{transform:translate(var(--tx),var(--ty))}
+body:not(.on-login) .x13-pie3d .fg .mv{transition:transform .28s cubic-bezier(.2,.8,.2,1)}.x13-pie3d .fg.on .mv{transform:translate(var(--tx),var(--ty))}   /* o deslocamento vai num grupo interno: o transform do .fg posiciona a figura e não pode ser sobrescrito */
 .x13-pie3d .fg .bob{animation:x3bob 3.2s ease-in-out infinite}@keyframes x3bob{50%{transform:translateY(-2.5px)}}
 .mapbox svg{display:block;overflow:visible}
 .x3mp{cursor:pointer;transition:transform .22s cubic-bezier(.2,.8,.2,1)}.x3mp.sel{transform:translateY(-5px)}
@@ -3620,7 +3620,7 @@ function x13Pie3D(cv,fat0,soma){
   const order=sl.filter(s=>s.fr>=.05&&s.k).sort((a,b)=>Math.sin(a.m)-Math.sin(b.m));
   order.forEach(s=>{const r=s.fr>=.1?.7:.74,px=cx+rx*r*Math.cos(s.m),py=cy+ry*r*Math.sin(s.m)+4,sc=s.fr>=.15?1.08:s.fr>=.1?.95:.8;
     const fg=x3mk('g',{class:'fg',transform:`translate(${f2(px)} ${f2(py)}) scale(${sc})`},svg);fg.style.setProperty('--tx',s.tx);fg.style.setProperty('--ty',s.ty);
-    const bob=x3mk('g',{class:'bob'},fg);bob.style.animationDelay=(s.i*.45)+'s';if(x3RED)bob.style.animation='none';
+    const mv=x3mk('g',{class:'mv'},fg),bob=x3mk('g',{class:'bob'},mv);bob.style.animationDelay=(s.i*.45)+'s';if(x3RED)bob.style.animation='none';
     ({ater:x3fA,sib:x3fS,papel:x3fP}[s.k]||(()=>{}))(d,bob,s.x[2]);
     s.fg=fg;fg.addEventListener('mouseenter',()=>fg.classList.add('on'));fg.addEventListener('mouseleave',()=>fg.classList.remove('on'));
     fg.addEventListener('mouseenter',()=>s.g.dispatchEvent(new Event('mouseenter')))});
