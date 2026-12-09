@@ -5562,7 +5562,7 @@ function ofInputs(coll,id){const d=S[coll][id];const set=(f,v)=>{const x=S[coll]
   return h('div',{class:'ofc'},txtEl(d.ofNum||'',v=>set('ofNum',v),{cls:'ofn',label:'Nº do ofício',ph:'Nº'}),txtEl(d.ofData||'',v=>set('ofData',v),{type:'date',cls:'dt',label:'Data do ofício'}))}
 function ofNumEl(coll,id){const d=S[coll][id];return txtEl(d.ofNum||'',v=>{const x=S[coll][id];if(!x)return;x.ofNum=v;persist(coll,id)},{cls:'ofn',label:'Nº do ofício',ph:'Nº'})}
 const ofTxt=l=>l.ofNum?('Ofício '+l.ofNum+(l.ofData?' · '+fmtD(l.ofData):'')):'–';
-function toolsKeep(id){return h('div',{class:'rowtools keep'},h('button',{class:'btn',type:'button',text:'Anexo ao ofício (PDF)',onclick:()=>anexoModal(id)}),h('button',{class:'btn',type:'button',text:'Relatórios (PDF)',onclick:()=>reportsModal(id)}),ui.ro?null:h('button',{class:'btn',type:'button',text:'Grade e planilha',onclick:()=>xGrade([id])}))}
+function toolsKeep(id){return h('div',{class:'rowtools keep'},h('button',{class:'btn',type:'button',text:'Anexo ao ofício ao Banco',onclick:()=>anexoModal(id)}),h('button',{class:'btn',type:'button',text:'Relatórios (PDF)',onclick:()=>reportsModal(id)}),ui.ro?null:h('button',{class:'btn',type:'button',text:'Grade e planilha',onclick:()=>xGrade([id])}))}
 
 /* ============ janela e impressão ============ */
 function closeModal(){const hs=document.getElementById('modalhost'),eraPop=!!hs.querySelector('.x13-pop');hs.replaceChildren();if(eraPop)ui.x13Pop=null;else if(ui.x13Pop&&typeof x13PopBack==='function')x13PopBack()}
@@ -5581,45 +5581,63 @@ const psec=t=>h('h3',{class:'ps',text:t});
 const imvLoc=i=>[i.municipio,i.uf].filter(Boolean).join(' / ')+(i.sncr?' · SNCR '+i.sncr:'');
 const nowTxt=()=>'Emitido em '+new Date().toLocaleDateString('pt-BR')+' às '+hora();
 
-/* ============ anexo ao ofício ============ */
-function anexoModal(id){
-  const sib=ui.mod==='sib', im=S.imoveis[id]; let rows;
-  if(sib)rows=inImv('lib',id).map(l=>{const b=S.benef[l.benefId]||{};return {coll:'lib',id:l.id,ben:b.nome||'(sem nome)',cpf:b.cpf||'',desc:lineLabel(l),ref:l.dSol?'solic. '+fmtD(l.dSol):'',valor:lineVal(l),of:l.ofNum||'',ofD:l.ofData||'',pre:!l.ofNum&&!l.dLib}});
-  else rows=inImv('pag',id).map(p=>{const b=S.benef[p.benefId]||{},c=aterPag(p);return {coll:'pag',id:p.id,ben:b.nome||'(sem nome)',cpf:b.cpf||'',desc:p.item||'(sem item)',ref:c.ini&&c.fim?c.ini.toLocaleDateString('pt-BR')+' a '+c.fim.toLocaleDateString('pt-BR'):'–',valor:c.prev,of:p.ofNum||'',ofD:p.ofData||'',pre:!p.ofNum&&!!p.dApr&&c.saldo>0.005}});
-  rows.sort((a,b)=>COLL.compare(a.ben,b.ben)||0);
-  const sel=new Set(rows.filter(r=>r.pre).map(r=>r.id)); let hideDone=true;
-  const num=h('input',{type:'text',placeholder:'Ex.: 123/2026','aria-label':'Número do ofício'}), dat=h('input',{type:'date',value:iso(new Date()),'aria-label':'Data do ofício'});
-  const reg=h('input',{type:'checkbox'}); reg.checked=!ui.ro;reg.disabled=!!ui.ro;
-  const hid=h('input',{type:'checkbox'}); hid.checked=true;
-  const tot=h('b',{class:'anx-tot'}); const list=h('div',{class:'scroll'});
-  const draw=()=>{
-    const vis=rows.filter(r=>!(hideDone&&r.of)); const t=h('table',null,h('thead',null,h('tr',null,['','Beneficiário','CPF',sib?'Itens a liberar':'Serviço',sib?'Solicitação':'Período','Valor'+(sib?'':' da parcela'),'Ofício'].map(x=>h('th',{text:x})))),
-      h('tbody',null,vis.map(r=>{const cb=h('input',{type:'checkbox','aria-label':'Incluir '+r.ben}),tr=h('tr');cb.checked=sel.has(r.id);cb.addEventListener('change',()=>{cb.checked?sel.add(r.id):sel.delete(r.id);sum()});
-        tr.append(h('td',null,cb),h('td',{text:r.ben,style:'font-weight:600'}),h('td',{text:r.cpf?cpfF(r.cpf):'sem CPF',class:r.cpf?'':'warnt'}),h('td',{text:r.desc}),h('td',{text:r.ref}),h('td',{class:'calc',text:brl(r.valor)}),h('td',{text:r.of?'nº '+r.of+(r.ofD?' · '+fmtD(r.ofD):''):'–'}));return tr})));
-    list.replaceChildren(vis.length?t:h('div',{class:'empty'},h('b',{text:'Nada para incluir'}),sib?'Cadastre liberações na tela do imóvel.':'Gere o cronograma de pagamentos na tela do imóvel.'));sum()};
-  const sum=()=>{const s=rows.filter(r=>sel.has(r.id));tot.textContent=s.length+(s.length===1?' linha':' linhas')+' · total '+brl(s.reduce((a,r)=>a+N(r.valor),0))};
-  hid.addEventListener('change',()=>{hideDone=hid.checked;draw()});
-  const all=h('button',{class:'btn small',type:'button',text:'Marcar todas',onclick:()=>{rows.filter(r=>!(hideDone&&r.of)).forEach(r=>sel.add(r.id));draw()}}), none=h('button',{class:'btn small',type:'button',text:'Desmarcar todas',onclick:()=>{sel.clear();draw()}});
-  const build=()=>{
-    const s=rows.filter(r=>sel.has(r.id)); if(!s.length){toast('Marque ao menos uma linha.');return null}
-    const n=num.value.trim(), dt=dat.value;
-    const d=docShell('Anexo ao Ofício'+(n?' nº '+n:'')+(dt?', de '+fmtD(dt):''),[sib?'Liberação de valores dos itens do SIB':'Pagamento de serviços de ATER','Imóvel: '+(im.nome||'–')+(imvLoc(im)?' · '+imvLoc(im):''),sib?null:(im.aEnt?'Entidade de ATER: '+im.aEnt:null)]);
-    const body=s.map((r,i)=>sib?[i+1,r.ben,r.cpf?cpfF(r.cpf):'—',r.desc,brl(r.valor)]:[i+1,r.ben,r.cpf?cpfF(r.cpf):'—',r.desc,r.ref,brl(r.valor)]);
-    const total=s.reduce((a,r)=>a+N(r.valor),0);
-    body.push(sib?['','','','Total',brl(total)]:['','','','','Total',brl(total)]);
+/* ============ anexo ao ofício ao Banco ============ */
+function anexoModal(id,modo){
+  const im=S.imoveis[id],bs=benAt(id);modo=modo||(ui.mod==='sib'?'lib':'pag');const sib=modo==='lib';
+  const seg=h('div',{class:'decg lote-seg',role:'group','aria-label':'Módulo do anexo'},...[['lib','SIB'],['pag','ATER']].map(([k,t])=>h('button',{type:'button',class:'segb'+(k===modo?' on':''),'aria-pressed':String(k===modo),text:t,onclick:()=>anexoModal(id,k)})));
+  const cols=[],seen=new Set();
+  if(sib)bs.forEach(b=>itensOf(b).forEach(it=>{const k=norm(it.desc);if(k&&!seen.has(k)){seen.add(k);cols.push({k,nome:it.desc})}}));
+  else bs.forEach(b=>aterItens(b).forEach(x=>{if(x.valor>0&&!seen.has(x.label)){seen.add(x.label);cols.push({k:x.label,nome:x.label})}}));
+  const titulo='Anexo ao ofício ao Banco · '+(sib?'SIB':'ATER');
+  const AS=ui.anx=ui.anx||{},st=AS[modo]=AS[modo]||{B:new Set(),I:new Set(),f:'todos'};
+  const cel=(b,c)=>{
+    if(sib){const it=itensOf(b).find(x=>norm(x.desc)===c.k);if(!it)return null;
+      const v=N(it.valor),Li=inImv('lib',id).filter(q=>{const d=S.lib[q.id];return d&&d.benefId===b.id&&(d.itens||[]).includes(it.id)}),Ls=Li.map(q=>S.lib[q.id]);
+      const done=Ls.filter(q=>q.dLib),rel=done.reduce((s0,q)=>s0+sibLib(q).vlib,0),ok=v>0&&rel>=v-0.005;
+      return {nome:c.nome,ok,valor:ok?rel:Math.max(0,v-rel),ref:'',docs:Li.map(q=>({coll:'lib',id:q.id}))}}
+    const it=aterItens(b).find(x=>x.label===c.k);if(!it||!(it.valor>0))return null;
+    const f=achaDoc('pag',id,x=>x.benefId===b.id&&x.item===c.k),p=f&&f.d,ok=!!p&&N(p.vPago)>=it.valor-0.005;let ref='–';
+    if(p){const q=aterPag(p);if(q.ini&&q.fim)ref=q.ini.toLocaleDateString('pt-BR')+' a '+q.fim.toLocaleDateString('pt-BR')}
+    return {nome:c.nome,ok,valor:ok?N(p.vPago):it.valor,ref,docs:f?[{coll:'pag',id:f.id}]:[]}};
+  const G={};bs.forEach(b=>{G[b.id]={};cols.forEach(c=>{G[b.id][c.k]=cel(b,c)})});
+  const passa=x=>x&&(st.f==='todos'||(st.f==='ok'?x.ok:!x.ok));
+  const entradas=()=>bs.map(b=>({b,its:cols.filter(c=>st.B.has(b.id)&&st.I.has(c.k)&&passa(G[b.id][c.k])).map(c=>G[b.id][c.k])})).filter(e=>e.its.length);
+  const num=h('input',{type:'text',placeholder:'Ex.: 123/2026','aria-label':'Número do ofício'}),dat=h('input',{type:'date',value:iso(new Date()),'aria-label':'Data do ofício'});
+  const reg=h('input',{type:'checkbox'});reg.checked=false;reg.disabled=!!ui.ro;
+  const tot=h('b',{class:'anx-tot'});
+  const mkL=(tit,items,S0,keyOf,labOf,subOf)=>{
+    const q=h('input',{type:'search',placeholder:'Buscar…','aria-label':'Buscar em '+tit}),list=h('div',{class:'mx-pl',style:'max-height:210px;overflow:auto'});
+    const vis=()=>{const t=norm(q.value);return items.filter(it=>!t||norm(labOf(it)).includes(t))};
+    const all=h('button',{type:'button',class:'mx-mini',text:'Todos',onclick:()=>{vis().forEach(it=>S0.add(keyOf(it)));draw()}}),none=h('button',{type:'button',class:'mx-mini',text:'Nenhum',onclick:()=>{vis().forEach(it=>S0.delete(keyOf(it)));draw()}});
+    const cnt=h('b');q.addEventListener('input',()=>upd());
+    const upd=()=>{const v=vis();list.replaceChildren(...(v.length?v.map(it=>{const k=keyOf(it),cb=h('input',{type:'checkbox','aria-label':labOf(it)});cb.checked=S0.has(k);cb.addEventListener('change',()=>{cb.checked?S0.add(k):S0.delete(k);draw()});return h('label',{class:'mx-pi'},cb,h('span',{class:'mx-pn',text:labOf(it)||'(sem nome)'}),h('small',{text:subOf?subOf(it):''}))}):[h('p',{class:'hint2',text:'Nada encontrado.'})]));cnt.textContent=items.filter(it=>S0.has(keyOf(it))).length+' de '+items.length+' marcados'};
+    return {node:h('div',{class:'mx-pp',style:'flex:1 1 280px;min-width:260px;display:block;position:static'},h('div',{class:'mx-ph'},h('b',{text:tit+' · '}),cnt,all,none,q),list),upd}};
+  const pB=mkL('Beneficiários',bs,st.B,b=>b.id,b=>(b.nome||'')+' '+(b.cpf?cpfF(b.cpf):''),b=>b.cpf?cpfF(b.cpf):'sem CPF');
+  const pI=mkL(sib?'Itens':'Parcelas',cols,st.I,c=>c.k,c=>c.nome,null);
+  const fs=h('select',{'aria-label':'Situação dos itens'},h('option',{value:'todos',text:'Todos (liberados ou não)'.replace('liberados',sib?'liberados':'pagos')}),h('option',{value:'ok',text:sib?'Só já liberados':'Só já pagos'}),h('option',{value:'pend',text:sib?'Só ainda não liberados':'Só ainda não pagos'}));fs.value=st.f;fs.addEventListener('change',()=>{st.f=fs.value;draw()});
+  const allBtn=h('button',{class:'btn small',type:'button',text:sib?'Todos os beneficiários e itens':'Todos os beneficiários e parcelas',onclick:()=>{bs.forEach(b=>st.B.add(b.id));cols.forEach(c=>st.I.add(c.k));draw()}}),clr=h('button',{class:'btn small',type:'button',text:'Limpar tudo',onclick:()=>{st.B.clear();st.I.clear();draw()}});
+  const draw=()=>{pB.upd();pI.upd();const E=entradas(),n=E.reduce((a,e)=>a+e.its.length,0),t=E.reduce((a,e)=>a+e.its.reduce((s,i)=>s+N(i.valor),0),0);tot.textContent=n+(n===1?(sib?' item':' parcela'):(sib?' itens':' parcelas'))+' · '+E.length+(E.length===1?' beneficiário':' beneficiários')+' · total '+brl(t)};
+  const pronto=()=>{const E=entradas();if(!E.length){toast('Marque ao menos um beneficiário e um '+(sib?'item.':'parcela.'));return null}return E};
+  const regis=E=>{const n=num.value.trim();if(!(reg.checked&&!ui.ro))return true;if(!n){toast('Informe o número do ofício para registrá-lo nas linhas, ou desmarque o registro.');return false}
+    E.forEach(e=>e.its.forEach(x=>x.docs.forEach(r=>{const d=S[r.coll][r.id];if(d){d.ofNum=n;d.ofData=dat.value;persist(r.coll,r.id)}})));flushNow();render();return true};
+  const gen=h('button',{class:'btn primary keepbtn',type:'button',text:'Gerar PDF do anexo',onclick:()=>{const E=pronto();if(!E)return;if(!regis(E))return;
+    const n=num.value.trim(),dt=dat.value;
+    const d=docShell('Anexo ao Ofício'+(n?' nº '+n:'')+(dt?', de '+fmtD(dt):'')+' — Banco',[sib?'Liberação de valores dos itens do SIB':'Pagamento de serviços de ATER','Imóvel: '+(im.nome||'–')+(imvLoc(im)?' · '+imvLoc(im):''),sib?null:(im.aEnt?'Entidade de ATER: '+im.aEnt:null)]);
+    const rows=[];E.forEach(e=>e.its.forEach(x=>rows.push({b:e.b,x})));
+    const body=rows.map((r,i)=>sib?[i+1,r.b.nome||'(sem nome)',r.b.cpf?cpfF(r.b.cpf):'—',r.x.nome,brl(r.x.valor)]:[i+1,r.b.nome||'(sem nome)',r.b.cpf?cpfF(r.b.cpf):'—',r.x.nome,r.x.ref,brl(r.x.valor)]);
+    const total=rows.reduce((a,r)=>a+N(r.x.valor),0);body.push(sib?['','','','Total',brl(total)]:['','','','','Total',brl(total)]);
     d.append(ptbl(sib?['Nº','Beneficiário','CPF','Itens a liberar','Valor (R$)']:['Nº','Beneficiário','CPF','Serviço','Período de referência','Valor da parcela (R$)'],body,{right:[sib?4:5],tot:true}));
-    return {d,s,n,dt};
-  };
-  const gen=h('button',{class:'btn primary keepbtn',type:'button',text:'Gerar PDF do anexo',onclick:()=>{const r=build();if(!r)return;
-    if(reg.checked&&!ui.ro){if(!r.n){toast('Informe o número do ofício para registrá-lo nas linhas, ou desmarque o registro.');return}
-      r.s.forEach(x=>{const d=S[x.coll][x.id];if(d){d.ofNum=r.n;d.ofData=r.dt;persist(x.coll,x.id)}});flushNow();render()}
-    closeModal();printNode(r.d)}});
-  const wrap=h('div',{class:'mbody'},
-    h('p',{class:'hint2',text:sib?'Marque as liberações que entram no anexo. Por padrão já vêm marcadas as que ainda não foram incluídas em ofício e não foram liberadas.':'Marque os pagamentos que entram no anexo. Por padrão já vêm marcados os aprovados pela UTE, ainda não pagos e sem ofício.'}),
-    h('div',{class:'mrow'},h('label',null,'Ofício nº',num),h('label',null,'Data do ofício',dat)),
-    h('div',{class:'mrow'},h('label',{class:'inl'},hid,'Ocultar linhas já incluídas em ofício'),all,none),list,
-    h('div',{class:'mrow mfoot'},tot,h('label',{class:'inl'},reg,'Registrar este ofício nas linhas marcadas'),gen));
-  openModal(sib?'Anexo ao ofício · SIB':'Anexo ao ofício · ATER',wrap);draw();
+    closeModal();printNode(d)}});
+  const plan=h('button',{class:'btn keepbtn',type:'button',text:'Planilha do anexo',onclick:()=>{const E=pronto();if(!E)return;if(!regis(E))return;
+    planilhaModal(id,modo,E.map(e=>({b:e.b,its:e.its.map(x=>({nome:x.nome,valor:x.valor}))})),{ofNum:num.value.trim(),ofData:dat.value},()=>anexoModal(id,modo))}});
+  const wrap=h('div',{class:'mbody lote'},seg,
+    h('p',{class:'hint2',text:'Anexo do ofício ao Banco. Escolha um ou todos os beneficiários do imóvel e um ou todos os '+(sib?'itens':'as parcelas')+', já '+(sib?'liberados':'pagos')+' ou não, e gere o PDF ou a planilha (para copiar e colar).'}),
+    h('div',{class:'mrow'},h('label',null,'Ofício nº',num),h('label',null,'Data do ofício',dat),h('label',null,'Situação',fs)),
+    h('div',{class:'mrow'},allBtn,clr),
+    h('div',{class:'mrow',style:'align-items:stretch;flex-wrap:wrap;gap:10px'},pB.node,pI.node),
+    h('div',{class:'mrow mfoot'},tot,h('label',{class:'inl'},reg,'Registrar este ofício nas linhas já lançadas'),plan,gen));
+  if(!cols.length){openModal(titulo,h('div',{class:'mbody lote'},seg,h('div',{class:'empty'},h('b',{text:sib?'Nenhum item contratado':'Nenhuma parcela com valor'}),sib?'Cadastre os itens dos beneficiários na tela do imóvel.':'Preencha os valores do contrato de ATER dos beneficiários.')));return}
+  openModal(titulo,wrap);draw();
 }
 
 /* ============ relatórios em PDF ============ */
