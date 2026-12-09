@@ -1512,6 +1512,7 @@ body:not(.on-login) .x13-ltx b{font-size:18px;letter-spacing:-.01em}body:not(.on
 body:not(.on-login) .x13-lact{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 body:not(.on-login) .x13-lbtn{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 18px;border:0;border-radius:12px;background:#fff;color:#0A3B1D;font:700 14.5px inherit;cursor:pointer;box-shadow:0 10px 18px -8px rgba(0,0,0,.5);transition:transform .15s,box-shadow .15s}
 body:not(.on-login) .x13-s-ater .x13-lbtn{color:#0C3C8C}
+body:not(.on-login) .x13-lbtn.x13-lbtn2{background:rgba(255,255,255,.16);color:#fff!important;border:1px solid rgba(255,255,255,.6);box-shadow:none;font-weight:600}body:not(.on-login) .x13-lbtn.x13-lbtn2:hover{background:rgba(255,255,255,.28);box-shadow:none}
 body:not(.on-login) .x13-lbtn:hover{transform:translateY(-2px);box-shadow:0 14px 22px -8px rgba(0,0,0,.55)}
 body:not(.on-login) .x13-lchip{height:36px;padding:0 13px;border-radius:99px;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.14);color:#fff;font:600 13px inherit;cursor:pointer}
 body:not(.on-login) .x13-lchip:hover{background:rgba(255,255,255,.28)}
@@ -2931,10 +2932,11 @@ function x13Comp(id,k){
     const ops=sibk?[['item','Adicionar item a todos'],['plan','Planilha de liberações']]:[['cron','Gerar cronograma'],['plan','Planilha de pagamentos']];
     const ico='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="14" height="4" rx="1.2"/><rect x="3" y="10" width="14" height="4" rx="1.2"/><rect x="3" y="16" width="9" height="4" rx="1.2"/><path d="M19 13v7M15.5 16.5h7"/></svg>';
     const main=h('button',{type:'button',class:'x13-lbtn','data-keep':'0',onclick:go(sibk?'lib':'pag')});main.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'+'<span>'+(sibk?'Liberação de SIB em lote':'Pagamento de ATER em lote')+'</span>';
+    const anx=h('button',{type:'button',class:'x13-lbtn x13-lbtn2','data-keep':'0',onclick:()=>{ui.mod=k;anexoModal(id,sibk?'lib':'pag')},text:'Anexo para Ofício ao Banco'});
     const fab=h('button',{type:'button',class:'x13-fab','aria-label':'Lote',onclick:go(sibk?'lib':'pag')});fab.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'+'<span>Lote</span>';
     const ban=h('div',{class:'x13-lote'},x13el('<span class="x13-lico">'+ico+'</span>'),
       h('div',{class:'x13-ltx'},h('b',{text:sibk?'Liberação de SIB':'Pagamento de ATER'}),h('span',{text:(sibk?'Itens, liberações e planilha do SIB em uma só janela.':'Cronograma, pagamentos e planilha em um só lugar.')+(nl?' · '+nl+' lote'+(nl>1?'s':'')+' já feito'+(nl>1?'s':'')+' (dá para desfazer).':'')})),
-      h('div',{class:'x13-lact'},main));
+      h('div',{class:'x13-lact'},main,anx));
     sec.append(ban,fab)}
   let L=[];try{L=r13Linhas([id],{comp:new Set([ck])})}catch(e){}
   const by={};L.forEach(r=>(by[r.bid]=by[r.bid]||[]).push(r));
@@ -5562,7 +5564,70 @@ function ofInputs(coll,id){const d=S[coll][id];const set=(f,v)=>{const x=S[coll]
   return h('div',{class:'ofc'},txtEl(d.ofNum||'',v=>set('ofNum',v),{cls:'ofn',label:'Nº do ofício',ph:'Nº'}),txtEl(d.ofData||'',v=>set('ofData',v),{type:'date',cls:'dt',label:'Data do ofício'}))}
 function ofNumEl(coll,id){const d=S[coll][id];return txtEl(d.ofNum||'',v=>{const x=S[coll][id];if(!x)return;x.ofNum=v;persist(coll,id)},{cls:'ofn',label:'Nº do ofício',ph:'Nº'})}
 const ofTxt=l=>l.ofNum?('Ofício '+l.ofNum+(l.ofData?' · '+fmtD(l.ofData):'')):'–';
-function toolsKeep(id){return h('div',{class:'rowtools keep'},h('button',{class:'btn',type:'button',text:'Anexo para Ofício ao Banco',onclick:()=>anexoModal(id)}),h('button',{class:'btn',type:'button',text:'Relatórios (PDF)',onclick:()=>reportsModal(id)}),ui.ro?null:h('button',{class:'btn',type:'button',text:'Grade e planilha',onclick:()=>xGrade([id])}))}
+/* ===== importar listas: beneficiários, liberações passadas (SIB) e pagamentos passados (ATER) ===== */
+function importarListas(id){
+  const op=(tit,desc,fn)=>h('button',{type:'button',class:'btn imp-op',style:'display:block;width:100%;text-align:left;padding:12px 14px;margin:8px 0',onclick:fn},h('b',{text:tit,style:'display:block;font-size:15px'}),h('span',{class:'hint2',text:desc}));
+  openModal('Importar listas',h('div',{class:'mbody'},
+    h('p',{class:'hint2',text:'Cole a lista copiada da planilha. O sistema confere tudo antes de gravar e não duplica ninguém.'}),
+    op('Lista de beneficiários','Inclui vários beneficiários de uma vez (CPF, nome e data do contrato).',()=>{closeModal();listaModal(id)}),
+    op('Liberações passadas · SIB','Lança de uma vez liberações já feitas. Exige, em cada linha: CPF, item, data da liberação e valor.',()=>{closeModal();libListaModal(id,'lib')}),
+    op('Pagamentos passados · ATER','Lança de uma vez pagamentos já feitos. Exige, em cada linha: CPF, parcela, data do pagamento e valor.',()=>{closeModal();libListaModal(id,'pag')})))}
+function libListaParse(txt){
+  const nz=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().trim();
+  const isoD=t=>{const m=String(t||'').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):(/^\d{4}-\d{2}-\d{2}$/.test(String(t||'').trim())?String(t).trim():'')};
+  const num=t=>{let s=String(t||'').replace(/R\$|\s/g,'');if(!s)return null;if(s.indexOf(',')>=0)s=s.replace(/\./g,'').replace(',','.');const v=Number(s);return isFinite(v)?v:null};
+  const L=String(txt||'').split(/\r?\n/).map(l=>l.replace(/\s+$/,'')).filter(l=>l.trim());if(!L.length)return[];
+  const sp=l=>(l.indexOf('\t')>=0?l.split('\t'):(l.indexOf(';')>=0?l.split(';'):l.split(','))).map(x=>x.trim());
+  let H=null,ini=0;const c0=sp(L[0]).map(nz);
+  if(c0.some(x=>/^CPF/.test(x))){H={cpf:c0.findIndex(x=>/^CPF/.test(x)),item:c0.findIndex(x=>/^(ITEM|PARCELA|SERVICO)/.test(x)),dt:c0.findIndex(x=>/^DATA/.test(x)),valor:c0.findIndex(x=>/^VALOR/.test(x))};ini=1}
+  const out=[];
+  for(let i=ini;i<L.length;i++){const c=sp(L[i]);let cpf='',item='',dt='',valor=null;
+    if(H){cpf=c[H.cpf]||'';item=H.item>=0?c[H.item]||'':'';dt=H.dt>=0?isoD(c[H.dt]):'';valor=H.valor>=0?num(c[H.valor]):null}
+    else c.forEach(x=>{if(!x)return;if(!dt&&/[\/-]/.test(x)&&isoD(x))dt=isoD(x);else if(!cpf&&/^\d[\d.\-]*$/.test(x)&&!/,/.test(x)&&x.replace(/\D/g,'').length>=7&&x.replace(/\D/g,'').length<=14)cpf=x;else if(/^(R\$\s*)?\d{1,3}(\.\d{3})*,\d{1,2}$|^\d+,\d{2}$/.test(x))valor=num(x);else if(/[A-Za-zÀ-ú]{2}/.test(x)&&x.length>item.length)item=x});
+    let d=cpfD(cpf);if(d&&d.length<=11)d=d.padStart(11,'0');
+    if(!d&&!item)continue;out.push({cpf:d,item:String(item||'').trim(),dt,valor:valor!=null&&valor>0?valor:null,lin:i+1})}
+  return out}
+function libListaModal(id,modo){
+  const sib=modo==='lib',bs=benAt(id),hoje=new Date().toISOString().slice(0,10);
+  const ta=h('textarea',{rows:8,style:'width:100%','aria-label':'Lista',placeholder:sib?'Uma linha por liberação, com os quatro campos: CPF;Item;Data (dd/mm/aaaa);Valor. Aceita a linha de títulos (CPF, ITEM, DATA, VALOR).':'Uma linha por pagamento, com os quatro campos: CPF;Parcela;Data (dd/mm/aaaa);Valor. Aceita a linha de títulos (CPF, PARCELA, DATA, VALOR).'});
+  const prev=h('div'),msg=h('p',{class:'rem-msg bad'});let ok_=[];
+  const go=h('button',{type:'button',class:'btn primary',text:'Lançar',disabled:true});
+  const cels=(b,item)=>{ // itens do beneficiário que casam com a linha
+    if(sib){const its=itensOf(b);return (item?its.filter(x=>{const a=norm(x.desc),c=norm(item);return a===c||a.includes(c)||c.includes(a)}):its).map(it=>{
+      const v=N(it.valor),Li=inImv('lib',id).filter(q=>{const d=S.lib[q.id];return d&&d.benefId===b.id&&(d.itens||[]).includes(it.id)}),Ls=Li.map(q=>S.lib[q.id]);
+      const rel=Ls.filter(q=>q.dLib).reduce((s0,q)=>s0+sibLib(q).vlib,0),pend=Li.find(q=>!S.lib[q.id].dLib);
+      return {nome:it.desc,v,it,done:v>0&&rel>=v-0.005,rel,pend:pend?pend.id:null}})}
+    const its=aterItens(b).filter(x=>x.valor>0);return (item?its.filter(x=>{const a=norm(x.label),c=norm(item);return a===c||a.includes(c)||c.includes(a)}):its).map(it=>{
+      const f=achaDoc('pag',id,x=>x.benefId===b.id&&x.item===it.label),p=f&&f.d;return {nome:it.label,v:it.valor,it,done:!!p&&N(p.vPago)>=it.valor-0.005,pend:f?f.id:null}})};
+  const conferir=h('button',{type:'button',class:'btn',text:'Conferir a lista',onclick:()=>{
+    msg.textContent='';prev.replaceChildren();ok_=[];go.disabled=true;go.textContent='Lançar';
+    const R=libListaParse(ta.value);if(!R.length){msg.textContent='Nada para conferir: cole a lista primeiro.';return}
+    const tb=h('tbody');let ign=0;
+    R.forEach(r=>{const b=bs.find(x=>cpfD(x.cpf)===r.cpf);let st='',cls='';
+      if(r.cpf.length!==11)st='CPF inválido';else if(!b)st='Beneficiário não está neste imóvel';else if(!r.item)st='Falta '+(sib?'o item':'a parcela');else if(!(r.valor>0))st='Falta o valor';else if(!r.dt)st='Falta a data (ou data inválida)';else if(r.dt>hoje)st='Data no futuro';
+      let alvo=[];if(!st){alvo=cels(b,r.item);if(!alvo.length)st=(sib?'Item':'Parcela')+' não encontrado'+(r.item?' (“'+r.item+'”)':'');else{const liv=alvo.filter(x=>!x.done);if(!liv.length)st=sib?'Já liberado':'Já pago';else alvo=liv}}
+      if(!st){alvo.forEach(x=>ok_.push({b,r,x}));st='Novo'+(alvo.length>1?' ('+alvo.length+(sib?' itens':' parcelas')+')':'');cls='ok'}else ign++;
+      tb.append(h('tr',null,tdx(b?b.nome||'–':'–'),tdx(r.cpf?cpfF(r.cpf):'–'),tdx(r.item||'–'),tdx(r.dt?fmtD(r.dt):'–'),tdx(r.valor?brl(r.valor):'–'),h('td',{class:cls==='ok'?'':'bad',text:st})))});
+    prev.append(h('p',{class:'hint2',text:R.length+' linhas: '+ok_.length+(sib?' itens a liberar':' parcelas a pagar')+', '+ign+' ignoradas (não entram, para não duplicar).'}),
+      h('div',{style:'max-height:42vh;overflow:auto'},h('table',{class:'lote-out'},h('thead',null,h('tr',null,['Beneficiário','CPF',sib?'Item':'Parcela','Data','Valor','Situação'].map(t=>h('th',{text:t})))),tb)));
+    go.disabled=!ok_.length;go.textContent=ok_.length?'Lançar '+ok_.length+(ok_.length===1?(sib?' item':' parcela'):(sib?' itens':' parcelas')):'Nada a lançar'}});
+  go.addEventListener('click',()=>{if(!ok_.length)return;
+    const lt={id:uid(),tipo:sib?'lib':'pag',rot:(sib?'Liberações passadas · ':'Pagamentos passados · ')+ok_.length+(ok_.length>1?(sib?' itens':' parcelas'):(sib?' item':' parcela')),em:new Date().toISOString()};let n=0;
+    ok_.forEach(({b,r,x})=>{
+      if(sib){const full=!(r.valor&&r.valor<x.v-0.005);let l=x.pend&&S.lib[x.pend],lid=x.pend;
+        if(l){const antes={};['dLib','vLib'].forEach(k=>{antes[k]=l[k]==null?'':l[k]});l.lote={...lt,antes}}
+        else{lid=addDoc('lib',{imovelId:id,benefId:b.id,itens:[x.it.id],dSol:'',dLib:'',dPrest:'',parecer:'',lote:{...lt,antes:null}});l=S.lib[lid]}
+        l.dLib=r.dt;l.vLib=full&&!(x.rel>0)?null:(r.valor||Math.max(0,x.v-(x.rel||0)));persist('lib',lid);n++}
+      else{let p=x.pend&&S.pag[x.pend],pid=x.pend;
+        if(p){p.lote={...lt,antes:{dPag:p.dPag||'',vPago:p.vPago==null?null:p.vPago}}}
+        else{pid=addDoc('pag',{imovelId:id,benefId:b.id,item:x.it.label,prazo:'',dRel:'',dApr:'',dSolic:'',dec:'',dPag:'',vPago:null,obs:'',lote:{...lt,antes:null}});p=S.pag[pid]}
+        p.dPag=r.dt;p.vPago=r.valor||x.it.valor;persist('pag',pid);n++}});
+    closeModal();flushNow();render();toast(n+(sib?(n===1?' liberação lançada.':' liberações lançadas.'):(n===1?' pagamento lançado.':' pagamentos lançados.'))+' Dá para desfazer em “Lotes lançados”.')});
+  openModal(sib?'Liberações passadas · SIB':'Pagamentos passados · ATER',h('div',{class:'mbody rem'},
+    h('p',{class:'hint2',text:'Cole a lista copiada da planilha. O beneficiário é encontrado pelo CPF e o '+(sib?'item':'a parcela')+' pelo nome. Cada linha precisa ter CPF, '+(sib?'item':'parcela')+', data e valor; linhas incompletas ficam de fora. Quem já tem '+(sib?'liberação completa':'pagamento completo')+' também fica de fora, para não duplicar.'}),
+    ta,h('div',{class:'rowtools'},conferir,go),msg,prev))}
+
+function toolsKeep(id){return h('div',{class:'rowtools keep'},ui.ro?h('button',{class:'btn',type:'button',text:'Anexo para Ofício ao Banco',onclick:()=>anexoModal(id)}):null,h('button',{class:'btn',type:'button',text:'Relatórios (PDF)',onclick:()=>reportsModal(id)}),ui.ro?null:h('button',{class:'btn',type:'button',text:'Importar listas',onclick:()=>importarListas(id)}))}
 
 /* ============ janela e impressão ============ */
 function closeModal(){const hs=document.getElementById('modalhost'),eraPop=!!hs.querySelector('.x13-pop');hs.replaceChildren();if(eraPop)ui.x13Pop=null;else if(ui.x13Pop&&typeof x13PopBack==='function')x13PopBack()}
