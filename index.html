@@ -2246,6 +2246,8 @@ async function doSave(){
       emVoo=id; passo();const j=await api({action:'saveImovel',uf:ufI(id),code:sess.code,id,v:sess.vs[id]||0,doc:docOf(id),entry:mkEntry(id)});
       emVoo=null;
       if(j.ok){sess.vs[id]=j.v}
+      else if(j.cpf&&benOf(id).some(x=>cpfD(x.cpf)===j.cpf)){const bb=benOf(id).find(x=>cpfD(x.cpf)===j.cpf);removeDoc('benef',bb.id);dirtyI.add(id);ok=false;again=true;toast((j.err||'CPF já cadastrado em outro perfil.')+' Retirei só esse beneficiário e continuo salvando o resto.');render();break}
+      else if(j.sncr&&S.imoveis[id]){S.imoveis[id].sncr='';persist('imoveis',id);dirtyI.add(id);ok=false;again=true;toast((j.err||'Imóvel já cadastrado em outro perfil.')+' Limpei o SNCR deste imóvel; confira os dados.');render();break}
       else{dirtyI.add(id);ok=false;if(j.err==='conflito'){setStatus('err','Opa! Alguém do seu estado salvou este imóvel antes de você.');showConflict()}else{setStatus('err','Ops, não consegui salvar: '+(j.err||'erro desconhecido')+'. Tente de novo em instantes 🙂');if(sess.admin)toast('Não foi gravado no servidor: '+(j.err||'erro desconhecido')+'.')}break}
     }
     if(ok&&!again&&!dirtyI.size&&!delI.size){const d=performance.now()-t1;if(d>150){savePer=Math.round(savePer*.6+(d/nSave)*.4);store('pncf.saveper',String(savePer))}barOn=false;setStatus('ok','Tudo salvo na nuvem às '+hora());
@@ -2395,6 +2397,7 @@ function field(coll,id,fld,type,opts={}){
     if(type==='text'&&NOMEF.has(opts.label)){v=tc(v);e.value=v}
     if(money){const t=v.replace(/[^\d.,]/g,'');if(t==='')v=null;else{const n=(!t.includes(',')&&/^\d+\.\d{1,2}$/.test(t))?parseFloat(t):parseFloat(t.replace(/\./g,'').replace(',','.'));v=isFinite(n)&&n>=0?n:null}e.value=fmt(v)}
     else if(type==='number')v=v===''?null:parseFloat(v);
+    if(coll==='imoveis'&&fld==='sncr'){const o=sncrOutro(v);if(o){toast('Este imóvel já está cadastrado no perfil '+o.un+(o.n?': '+o.n:'')+'. Não é permitido cadastrar o mesmo imóvel em dois perfis.');e.value=d[fld]==null?'':d[fld];return}}
     setField(coll,id,fld,v);refresh()});
   if(opts.ph)e.placeholder=opts.ph;
   return e;
@@ -5527,7 +5530,10 @@ function cnpjOk(d){if(d.length!==14||/^(\d)\1{13}$/.test(d))return false;const x
 const cnpjF=s=>{const d=cnpjD(s);return d.length===14?d.slice(0,2)+'.'+d.slice(2,5)+'.'+d.slice(5,8)+'/'+d.slice(8,12)+'-'+d.slice(12):d};
 const lecCnpj=o=>{if(!o)return '';const ks=Object.keys(o).filter(k=>/cnpj/i.test(k));const k=ks.find(k=>/ater|entidade|razao|contratad/i.test(k))||'';const v=k?String(o[k]||'').trim():'';return cnpjD(v).length===14?cnpjD(v):''};
 const CPF_TESTE='52998224725';
-function cpfDup(bid,d){if(d.length!==11)return null;for(const k of Object.keys(S.benef)){const b=S.benef[k];if(k!==bid&&cpfD(b.cpf)===d){const im=S.imoveis[b.imovelId];return {id:k,imovelId:b.imovelId,nome:b.nome,imv:im&&im.nome}}}return null}
+function cpfDup(bid,d){if(d.length!==11)return null;for(const k of Object.keys(S.benef)){const b=S.benef[k];if(k!==bid&&cpfD(b.cpf)===d){const im=S.imoveis[b.imovelId];return {id:k,imovelId:b.imovelId,nome:b.nome,imv:im&&im.nome}}}
+  for(const o of (sess.outros||[])){if((o.c||[]).includes(d))return {id:null,imovelId:'~'+o.i,nome:'',imv:(o.n||'outro imóvel')+' (perfil '+o.un+')',outro:true}}return null}
+/* imóvel de outra unidade do estado (UTE/UGE) com o mesmo SNCR: só quem está no outro perfil o enxerga, o servidor manda a identificação */
+function sncrOutro(sn){const d=String(sn||'').replace(/\D/g,'');if(d.length<5)return null;return (sess.outros||[]).find(o=>o.sn===d)||null}
 function cpfEl(val,onSet,o={}){
   const e=h('input',{type:'text',class:'cpf '+(o.cls||''),'aria-label':'CPF',placeholder:'000.000.000-00',autocomplete:'off'});
   e.inputMode='numeric'; e.value=cpfF(val||'');
@@ -6067,8 +6073,9 @@ function lecEstado(ufPre){if(sess.consulta)return;
   const achar=g=>sorted('imoveis').find(i=>(g.sncr&&sncrD(i.sncr)===sncrD(g.sncr))||(norm(i.nome)&&norm(i.nome)===norm(g.imovel)&&norm(i.municipio)===norm(g.municipio)));
   const fq=h('input',{type:'search',placeholder:'Filtrar por imóvel, município, SNCR, beneficiário ou CPF','aria-label':'Filtrar'}),fe=h('select',{'aria-label':'Estado'}),fm=h('select',{'aria-label':'Município'});
   const incSem=h('input',{type:'checkbox'}),lbSem=h('label',{class:'inl',style:'display:none'},incSem,'Incluir os sem estado identificado'),fs=h('select',{'aria-label':'Situação'},h('option',{value:'',text:'Todos (novos e já cadastrados)'}),h('option',{value:'novo',text:'Só os novos'}),h('option',{value:'cad',text:'Só os já cadastrados'})),fbar=h('div',{class:'mrow',style:'display:none'},fe,fs,fm,fq,lbSem);incSem.addEventListener('change',()=>draw());
-  const vis=()=>{const q=norm(fq.value),qd=sncrD(fq.value),u=fe.value,m=fm.value;return grupos.filter(g=>((sel.value==='*'?(g.uf&&(!fe.value||g.uf===fe.value)):g.uf===sel.value)||(g.semuf&&incSem.checked))&&(!m||g.municipio===m)&&(!fs.value||(fs.value==='novo')===!achar(g))&&(!q||norm(g.imovel+' '+g.municipio+' '+g.ater).includes(q)||(qd.length>=3&&sncrD(g.sncr).includes(qd))||g.rows.some(r=>norm(r.nome).includes(q)||(qd.length>=3&&String(r.cpf).includes(qd)))))};
-  const pode=g=>perm.includes(g.uf||sel.value)&&!(sel.value==='*'&&!g.uf);
+  const vis=()=>{const q=norm(fq.value),qd=sncrD(fq.value),u=fe.value,m=fm.value;return grupos.filter(g=>((sel.value==='*'?(g.uf&&(!fe.value||g.uf===fe.value)):g.uf===sel.value)||(g.semuf&&incSem.checked))&&(!m||g.municipio===m)&&(!fs.value||(fs.value==='novo')===!(achar(g)||bloq(g)))&&(!q||norm(g.imovel+' '+g.municipio+' '+g.ater).includes(q)||(qd.length>=3&&sncrD(g.sncr).includes(qd))||g.rows.some(r=>norm(r.nome).includes(q)||(qd.length>=3&&String(r.cpf).includes(qd)))))};
+  const bloq=g=>!achar(g)&&!!sncrOutro(g.sncr);
+  const pode=g=>perm.includes(g.uf||sel.value)&&!(sel.value==='*'&&!g.uf)&&!bloq(g);
   const cnt=()=>{const n=grupos.filter(g=>g.sel).length;imp.textContent=sess.admin&&n===1?'Revisar e incluir este imóvel':(sess.admin?'Incluir ':'Importar ')+n+(n===1?' imóvel':' imóveis');imp.disabled=!n};
   const imp=h('button',{class:'btn primary keepbtn',type:'button',text:'Importar',onclick:async()=>{
     if(sess.admin){const sl=grupos.filter(x=>x.sel&&pode(x));if(sl.length===1){const g=sl[0],u=g.uf||sel.value,ex=achar(g);if(ex){toast('Este imóvel já está cadastrado ('+(ex.nome||'')+'). Abra-o para completar os dados.');return}
@@ -6086,10 +6093,10 @@ function lecEstado(ufPre){if(sess.consulta)return;
     const V=vis();
     const tb=h('table',{class:'lec-tab'},h('thead',null,h('tr',null,['','UF','Imóvel','Município','SNCR','Benef.','Itens SIB','Situação'].map(t=>h('th',{text:t})))),
       h('tbody',null,V.slice(0,400).map(g=>{const cb=h('input',{type:'checkbox','aria-label':'Importar '+g.imovel});cb.checked=!!g.sel;cb.disabled=!pode(g);cb.addEventListener('change',()=>{g.sel=cb.checked;cnt()});
-        const ex=achar(g);return h('tr',null,h('td',null,cb),h('td',{text:g.uf||'?'}),h('td',{text:g.imovel||'(sem nome)',style:'font-weight:600'}),h('td',{text:g.municipio||'–'}),h('td',{text:g.sncr||'–'}),h('td',{text:String(g.rows.length)}),h('td',{text:String(g.rows.reduce((a,x)=>a+((x.itens||[]).length),0)||'–')}),h('td',null,h('span',{class:'pill '+(!pode(g)?'mute':ex?'info':'ok'),text:!pode(g)?'Fora do seu acesso':ex?'Já cadastrado: completa':'Novo'})))})));
+        const ex=achar(g);return h('tr',null,h('td',null,cb),h('td',{text:g.uf||'?'}),h('td',{text:g.imovel||'(sem nome)',style:'font-weight:600'}),h('td',{text:g.municipio||'–'}),h('td',{text:g.sncr||'–'}),h('td',{text:String(g.rows.length)}),h('td',{text:String(g.rows.reduce((a,x)=>a+((x.itens||[]).length),0)||'–')}),h('td',null,h('span',{class:'pill '+(bloq(g)?'warn':!pode(g)?'mute':ex?'info':'ok'),text:bloq(g)?'Já cadastrado no perfil: '+sncrOutro(g.sncr).un+(sncrOutro(g.sncr).n?' ('+sncrOutro(g.sncr).n+')':''):!pode(g)?'Fora do seu acesso':ex?'Já cadastrado: completa':'Novo'})))})));
     const P=V.filter(pode),todos=h('input',{type:'checkbox'});todos.checked=P.length>0&&P.every(g=>g.sel);todos.addEventListener('change',()=>{P.forEach(g=>g.sel=todos.checked);draw()});
     out.replaceChildren(h('p',{class:'hint2',text:V.length+' de '+grupos.length+' imóveis · '+diag}),h('div',{class:'mrow mfoot lec-top'},h('label',{class:'inl'},todos,'Selecionar todos os listados'),imp),h('div',{class:'scroll lec-scroll'},tb),V.length>400?h('p',{class:'hint2',text:'Mostrando os 400 primeiros de '+V.length+'. Use os filtros para ver os demais; “Selecionar todos os listados” marca os '+V.length+'.'}):null);cnt()};
-  const refil=()=>draw();fq.addEventListener('input',refil);fm.addEventListener('change',refil);fe.addEventListener('change',()=>{mont();draw()});fs.addEventListener('change',()=>{grupos.forEach(g=>{if(fs.value&&(fs.value==='novo')===!!achar(g)&&g.sel)g.sel=false});refil()});
+  const refil=()=>draw();fq.addEventListener('input',refil);fm.addEventListener('change',refil);fe.addEventListener('change',()=>{mont();draw()});fs.addEventListener('change',()=>{grupos.forEach(g=>{if(fs.value&&(fs.value==='novo')===!!(achar(g)||bloq(g))&&g.sel)g.sel=false});refil()});
   const mont=()=>{const ALL=sel.value==='*';fe.style.display=ALL?'':'none';{const us=[...new Set(grupos.map(g=>g.uf).filter(Boolean))].sort(),ua=fe.value;fe.replaceChildren(h('option',{value:'',text:'Todos os estados ('+us.length+')'}),...us.map(u=>h('option',{value:u,text:u})));fe.value=us.includes(ua)?ua:''}const ms=[...new Set(grupos.filter(g=>ALL?(!fe.value||g.uf===fe.value):g.uf===sel.value).map(g=>g.municipio).filter(Boolean))].sort(),atual=fm.value;fm.replaceChildren(h('option',{value:'',text:'Todos os municípios'}),...ms.map(m=>h('option',{value:m,text:m})));fm.value=ms.includes(atual)?atual:''};
   busca.addEventListener('click',async()=>{
     busca.disabled=true;busy13('Consultando o Obter Crédito… pode levar alguns instantes.');out.replaceChildren(h('p',{class:'hint2 wait',text:'Consultando Obter Crédito… pode levar alguns instantes.'}));
@@ -6885,6 +6892,7 @@ function fixDocs(D){
 }
 const dcG={};   /* geração do índice de cada estado guardado no navegador (para o servidor responder só "sem alteração") */
 function ingest(uf,r){
+  if(Array.isArray(r.outros))sess.outros=r.outros;
   if(r.index&&!r._c)dcPut(dcKey('idx',uf),r);
   if(r.g){dcG[uf]=r.g}
   if(r.index){Object.entries(r.index).forEach(([id,e])=>applyEntry(id,e,uf))}
