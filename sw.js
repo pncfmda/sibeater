@@ -1,5 +1,5 @@
 /* Service worker do SIB/ATER. Sobe a versão (v1, v2…) sempre que mudar este arquivo ou os ícones. */
-const VERSAO = 'sibater-v1';
+const VERSAO = 'sibater-v2';
 const CASCA = ['offline.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSAO).then(c => c.addAll(CASCA)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
