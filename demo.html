@@ -5562,7 +5562,7 @@ function ofInputs(coll,id){const d=S[coll][id];const set=(f,v)=>{const x=S[coll]
   return h('div',{class:'ofc'},txtEl(d.ofNum||'',v=>set('ofNum',v),{cls:'ofn',label:'Nº do ofício',ph:'Nº'}),txtEl(d.ofData||'',v=>set('ofData',v),{type:'date',cls:'dt',label:'Data do ofício'}))}
 function ofNumEl(coll,id){const d=S[coll][id];return txtEl(d.ofNum||'',v=>{const x=S[coll][id];if(!x)return;x.ofNum=v;persist(coll,id)},{cls:'ofn',label:'Nº do ofício',ph:'Nº'})}
 const ofTxt=l=>l.ofNum?('Ofício '+l.ofNum+(l.ofData?' · '+fmtD(l.ofData):'')):'–';
-function toolsKeep(id){return h('div',{class:'rowtools keep'},h('button',{class:'btn',type:'button',text:'Anexo ao ofício ao Banco',onclick:()=>anexoModal(id)}),h('button',{class:'btn',type:'button',text:'Relatórios (PDF)',onclick:()=>reportsModal(id)}),ui.ro?null:h('button',{class:'btn',type:'button',text:'Grade e planilha',onclick:()=>xGrade([id])}))}
+function toolsKeep(id){return h('div',{class:'rowtools keep'},h('button',{class:'btn',type:'button',text:'Anexo para Ofício ao Banco',onclick:()=>anexoModal(id)}),h('button',{class:'btn',type:'button',text:'Relatórios (PDF)',onclick:()=>reportsModal(id)}),ui.ro?null:h('button',{class:'btn',type:'button',text:'Grade e planilha',onclick:()=>xGrade([id])}))}
 
 /* ============ janela e impressão ============ */
 function closeModal(){const hs=document.getElementById('modalhost'),eraPop=!!hs.querySelector('.x13-pop');hs.replaceChildren();if(eraPop)ui.x13Pop=null;else if(ui.x13Pop&&typeof x13PopBack==='function')x13PopBack()}
@@ -5588,7 +5588,7 @@ function anexoModal(id,modo){
   const cols=[],seen=new Set();
   if(sib)bs.forEach(b=>itensOf(b).forEach(it=>{const k=norm(it.desc);if(k&&!seen.has(k)){seen.add(k);cols.push({k,nome:it.desc})}}));
   else bs.forEach(b=>aterItens(b).forEach(x=>{if(x.valor>0&&!seen.has(x.label)){seen.add(x.label);cols.push({k:x.label,nome:x.label})}}));
-  const titulo='Anexo ao ofício ao Banco · '+(sib?'SIB':'ATER');
+  const titulo='Anexo para Ofício ao Banco · '+(sib?'SIB':'ATER');
   const AS=ui.anx=ui.anx||{},st=AS[modo]=AS[modo]||{B:new Set(),I:new Set(),f:'todos'};
   const cel=(b,c)=>{
     if(sib){const it=itensOf(b).find(x=>norm(x.desc)===c.k);if(!it)return null;
@@ -5622,7 +5622,7 @@ function anexoModal(id,modo){
     E.forEach(e=>e.its.forEach(x=>x.docs.forEach(r=>{const d=S[r.coll][r.id];if(d){d.ofNum=n;d.ofData=dat.value;persist(r.coll,r.id)}})));flushNow();render();return true};
   const gen=h('button',{class:'btn primary keepbtn',type:'button',text:'Gerar PDF do anexo',onclick:()=>{const E=pronto();if(!E)return;if(!regis(E))return;
     const n=num.value.trim(),dt=dat.value;
-    const d=docShell('Anexo ao Ofício'+(n?' nº '+n:'')+(dt?', de '+fmtD(dt):'')+' — Banco',[sib?'Liberação de valores dos itens do SIB':'Pagamento de serviços de ATER','Imóvel: '+(im.nome||'–')+(imvLoc(im)?' · '+imvLoc(im):''),sib?null:(im.aEnt?'Entidade de ATER: '+im.aEnt:null)]);
+    const d=docShell('Anexo para Ofício ao Banco'+(n?' nº '+n:'')+(dt?', de '+fmtD(dt):''),[sib?'Liberação de valores dos itens do SIB':'Pagamento de serviços de ATER','Imóvel: '+(im.nome||'–')+(imvLoc(im)?' · '+imvLoc(im):''),sib?null:(im.aEnt?'Entidade de ATER: '+im.aEnt:null)]);
     const rows=[];E.forEach(e=>e.its.forEach(x=>rows.push({b:e.b,x})));
     const body=rows.map((r,i)=>sib?[i+1,r.b.nome||'(sem nome)',r.b.cpf?cpfF(r.b.cpf):'—',r.x.nome,brl(r.x.valor)]:[i+1,r.b.nome||'(sem nome)',r.b.cpf?cpfF(r.b.cpf):'—',r.x.nome,r.x.ref,brl(r.x.valor)]);
     const total=rows.reduce((a,r)=>a+N(r.x.valor),0);body.push(sib?['','','','Total',brl(total)]:['','','','','Total',brl(total)]);
@@ -6209,8 +6209,11 @@ function planilhaModal(id,modo,E,meta,volta){
     try{if(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write){await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([htm()],{type:'text/html'}),'text/plain':new Blob([tsv()],{type:'text/plain'})})]);toast('Planilha copiada. Cole no Word, no SEI, no e-mail ou no Excel.');return}}catch(e){}
     await copiaTxt(tsv());toast('Planilha copiada em colunas (cole no Excel). Para colar formatada, use um navegador atualizado.')};
   const pdf=()=>{const d=docShell(titulo,metaL);d.append(tabela('ptbl plan-pdf'));printNode(d)};
+  const xls=()=>{const nm=(String(im.nome||'imovel').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'')||'imovel');
+    const doc='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>Planilha</x:Name></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--></head><body>'+htm()+'</body></html>';
+    const u=URL.createObjectURL(new Blob(['\ufeff'+doc],{type:'application/vnd.ms-excel;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download=(sib?'planilha-liberacoes-':'planilha-pagamentos-')+nm+'.xls';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast('Planilha baixada em Excel (.xls).')};
   openModal(titulo,h('div',{class:'mbody lote'},
-    h('div',{class:'mrow plan-bar'},h('button',{class:'btn primary keepbtn',type:'button',text:'Copiar planilha',onclick:copiar}),h('button',{class:'btn keepbtn',type:'button',text:'Salvar em PDF',onclick:pdf}),volta?h('button',{class:'btn keepbtn',type:'button',text:'Voltar ao lote',onclick:volta}):null,h('button',{class:'btn keepbtn',type:'button',text:'Fechar',onclick:closeModal})),
+    h('div',{class:'mrow plan-bar'},h('button',{class:'btn primary keepbtn',type:'button',text:'Copiar planilha',onclick:copiar}),h('button',{class:'btn keepbtn',type:'button',text:'Baixar Excel (.xls)',onclick:xls}),h('button',{class:'btn keepbtn',type:'button',text:'Salvar em PDF',onclick:pdf}),volta?h('button',{class:'btn keepbtn',type:'button',text:'Voltar ao lote',onclick:volta}):null,h('button',{class:'btn keepbtn',type:'button',text:'Fechar',onclick:closeModal})),
     h('div',{class:'plan-paper'},h('div',{class:'plan-h'},h('b',{text:titulo}),...metaL.filter(Boolean).map(m=>h('span',{text:m}))),h('div',{class:'scroll'},tabela('plan-tab')))));
 }
 function loteMatriz(id,modo){
