@@ -2042,6 +2042,8 @@ document.addEventListener('DOMContentLoaded',function(){var r=document.createEle
 <style id="x13-gcor">html body .x13-gl .x13-gcard[style*="--gc0"]{background:linear-gradient(160deg,var(--gc0),#fff 92%)!important;border-color:var(--gc1)!important}
 @media(prefers-color-scheme:dark){html:not([data-theme="light"]) html body .x13-gl .x13-gcard[style*="--gc0"]{background:linear-gradient(160deg,color-mix(in srgb,var(--gc1) 30%,transparent),transparent 92%)!important}}
 html[data-theme="dark"] html body .x13-gl .x13-gcard[style*="--gc0"]{background:linear-gradient(160deg,color-mix(in srgb,var(--gc1) 30%,transparent),transparent 92%)!important}</style>
+<style id="vc-cont-css">.vc-cont{display:inline-flex;align-items:center;gap:4px;margin-right:6px;padding:2px 9px;border-radius:99px;background:#E3F3E7;color:#13803B;font-size:12px;font-weight:700;white-space:nowrap}.vc-cont b{font-size:13px;line-height:1}.vc-lh{flex-wrap:wrap;row-gap:4px}.vc-lh .vc-cont{margin-right:0}
+@media(prefers-color-scheme:dark){html:not([data-theme="light"]) .vc-cont{background:rgba(19,128,59,.28);color:#7BD99A}}html[data-theme="dark"] .vc-cont{background:rgba(19,128,59,.28);color:#7BD99A}</style>
 </head>
 <body>
 <div id="printarea"></div><div id="modalhost"></div>
@@ -5281,13 +5283,14 @@ function visaoCompleta(id){
       ['ATER · total',tTot,INI_COR_ATER,[['Elaboração do projeto',brl(tP)],['Capacitação',brl(tC)],['Orientação (parcelas)',brl(tOr)],['Adicionais',brl(tAd)],['Pago',brl(tPg)]],stAt]];
     const soma=fat.reduce((z,f)=>z+f[1],0);
     const cv=h('canvas',{role:'img','aria-label':'Composição: SAT, Despesas Acessórias, SIB e ATER'});
+    fat[0].cont=sV>0;fat[1].cont=aV>0;   /* na contratação, SAT e despesas já estão pagos */
     killChart('vc');
     body.replaceChildren(
       h('label',{class:'vc-sel'},h('span',{class:'lab',text:'Beneficiário'}),(()=>{const sel=h('select',{'aria-label':'Beneficiário da visão completa','data-keep':'1'},h('option',{value:'',text:'Todos os beneficiários ('+todos().length+')'}),...todos().map(b=>h('option',{value:b.id,text:(b.nome||'(sem nome)')+(b.cpf?' · '+cpfF(b.cpf):'')})));sel.value=ui.vcBen||'';sel.addEventListener('change',()=>{ui.vcBen=sel.value;desenha()});return sel})()),
       h('div',{class:'vc-pie'},
         h('div',{class:'vc-cv'},soma>0?cv:h('p',{class:'hint2',text:'Nada lançado ainda.'})),
         h('div',{class:'vc-leg'},...[fat.slice(0,2),fat.slice(2)].map(par=>h('div',{class:'vc-col'},...par.map(f=>h('div',{class:'vc-lg',style:'--c:'+f[2]},
-          h('div',{class:'vc-lh'},h('i',{class:'vc-dot',style:'background:'+f[2]}),h('b',{text:f[0]}),h('span',{class:'vc-sp'}),pill(f[4])),
+          h('div',{class:'vc-lh'},h('i',{class:'vc-dot',style:'background:'+f[2]}),h('b',{text:f[0]}),h('span',{class:'vc-sp'}),f.cont?h('span',{class:'vc-cont',title:'Pago na contratação'},h('b',{'aria-hidden':'true',text:'✓'}),' Contratado'):null,pill(f[4])),
           h('div',{class:'vc-lv'},h('b',{text:brl(f[1])}),h('span',{class:'hint2',text:soma>0?pct(f[1]/soma):'–'})),
           ...f[3].map(r=>lin(r[0],r[1]))))))),
         h('div',{class:'vc-tot'},h('span',{text:'Total (SAT + despesas + SIB + ATER)'}),h('b',{text:brl(soma)}))));
