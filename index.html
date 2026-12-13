@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -16,7 +16,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="PNCF · Controle SIB e ATER">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0A2149">
+<meta name="theme-color" content="#0A2149"><meta name="color-scheme" content="light only">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -2017,6 +2017,13 @@ body:not(.on-login) .x13-pie3d .fg .mv{transition:transform .28s cubic-bezier(.2
 /* palavra-chave na importação do Obter Crédito */
 .lec-kw{display:flex;gap:8px;align-items:center;flex:1;min-width:260px}.lec-kw input{flex:1;min-width:200px;padding:9px 10px;border:1px solid #C5D2E0;border-radius:9px;font:inherit}
 
+
+/* celular: janelas (anexo, lote) nunca passam da largura da tela; tema sempre claro */
+:root{color-scheme:light only}
+.mbody>*{min-width:0;max-width:100%}
+.mx-ph{flex-wrap:wrap}.mx-ph input{min-width:0;flex:1 1 120px}
+.decg.lote-seg{flex-wrap:wrap}
+@media (max-width:700px){.mbody input[type=date],.mbody input[type=search],.mbody input[type=text],.mbody select{max-width:100%;min-width:0}.mrow>label{flex:1 1 140px;min-width:0}}
 </style>
 
 <style>body .foot a.foot-man{display:inline-flex;align-items:center;gap:7px;color:#E8F0FF;font-weight:700;text-decoration:none}body .foot a.foot-man:hover{text-decoration:underline}</style>
@@ -4602,7 +4609,7 @@ function benBtns(bid,editing,o){
 
 
 function libsBlock(b){const bid=b.id,ls=linesOf(bid);
-  const heads=[['Itens'],['Valor'],['Liberação'],['Valor liberado'],['Aprovação do relatório de SIB'],['Ofício / SEI'],['Situação'],['']];
+  const heads=[['Itens'],['Valor'],['Liberação'],['Valor liberado'],['Aprovação do relatório de SIB'],['Nº Ofício/Processo'],['Situação'],['']];
   const add=h('button',{class:'btn primary small',type:'button',text:'+ Nova liberação'});
   add.addEventListener('click',()=>{if(!itensOf(S.benef[bid]).length){toast('Primeiro os itens deste beneficiário, depois a gente lança a liberação 😉');return}const lid=addDoc('lib',{imovelId:S.benef[bid].imovelId,benefId:bid,itens:[],dSol:'',dLib:'',dPrest:'',parecer:''});ui.editL.add(lid);ui.openB.add(bid);render()});
   return h('div',{class:'subblk'},h('h3',{text:'Liberações e comprovação'}),
@@ -4699,7 +4706,7 @@ function lineRow(l,bs,noBen){
 }
 function part2Sib(id,bs){
   const lines=inImv('lib',id);
-  const heads=[['Beneficiário'],['Itens'],['Valor'],['Liberação'],['Valor liberado'],['Aprovação do relatório de SIB'],['Ofício / SEI'],['Situação'],['']];
+  const heads=[['Beneficiário'],['Itens'],['Valor'],['Liberação'],['Valor liberado'],['Aprovação do relatório de SIB'],['Nº Ofício/Processo'],['Situação'],['']];
   const add=h('button',{class:'btn primary',type:'button',text:'+ Nova liberação'});
   add.addEventListener('click',()=>{if(!bs.length){toast('Cadastre um beneficiário com itens na parte de cima.');return}
     const last=lines[lines.length-1]; const lid=addDoc('lib',{imovelId:id,benefId:last?last.benefId:bs[0].id,itens:[],dSol:'',dLib:'',dPrest:'',parecer:''}); ui.editL.add(lid); render()});
@@ -4744,7 +4751,7 @@ function ateCard(b){
       save:()=>{ui.editA.delete(bid);delete ui.snap['A'+bid];flushNow();render()},
       cancel:()=>{const sn=ui.snap['A'+bid];if(sn)Object.assign(S.benef[bid],JSON.parse(JSON.stringify(sn)));delete ui.snap['A'+bid];ui.editA.delete(bid);persist('benef',bid);render()}}),(b.subst?h('span',{class:'pill bad',text:'Substituído em '+fmtD(b.subst.data)}):b.substDe?h('span',{class:'pill info',text:'Substitui '+(b.substDe.nome||'anterior')}):null),b.cpf?h('span',{class:'bsum-cpf',text:cpfF(b.cpf)}):null,
     calcPill(()=>c().total?[brl(c().total),'mute']:['ATER pendente','warn']),
-    calcPill(()=>c().total?[pct(c().p)+' pago',c().saldo<=0.005?'ok':'info']:['','mute']),
+    calcPill(()=>c().total?[pct(c().p)+' autorizado',c().saldo<=0.005?'ok':'info']:['','mute']),
     calcSpan(()=>c().total?'saldo '+brl(c().saldo):'','bsum-m'));
   if(eA)ui.openA.add(bid);
   const det=h('details',{class:'bdet'},sm,h('div',{class:'bcard','data-bid':bid},iniBloco(S.benef[bid].imovelId,b),substHead(head,b),substBlock(b),pagsBlock(b))); det.open=ui.openA.has(bid);
@@ -4787,7 +4794,7 @@ function pagRow(r){
     copy:()=>replicaModal('pag',id),copyLabel:'Replicar datas e valores para todos os beneficiários'})));
   return tr}
 function pagsBlock(b){const bid=b.id,ps=sorted('pag',d=>d.benefId===bid);
-  const heads=[['Item',1],['Período de referência'],['Valor previsto'],['Valor autorizado',1],['Data da autorização de pagamento',1],['Ofício / SEI'],['Situação'],['']];
+  const heads=[['Item',1],['Período de referência'],['Valor previsto'],['Valor autorizado',1],['Data da autorização de pagamento',1],['Nº Ofício/Processo'],['Situação'],['']];
   const add=h('button',{class:'btn primary small',type:'button',text:'+ Nova autorização'});
   add.addEventListener('click',()=>{const nid=addDoc('pag',{imovelId:S.benef[bid].imovelId,benefId:bid,item:'',prazo:'',dRel:'',dApr:'',dSolic:'',dec:'',dPag:'',vPago:null,obs:''});ui.editP.add(nid);ui.openA.add(bid);render()});
   const gen=h('button',{class:'btn small',type:'button',text:'Gerar cronograma'});
@@ -4801,7 +4808,7 @@ function genFor(bid){const b=S.benef[bid];if(!b)return 0;const pj=b.aData?addM(b
   aterItens(b).forEach(it=>{if(it.valor>0&&!have.has(it.label)){const pj0=it.label==='Elaboração do Projeto'&&dPj;addDoc('pag',{imovelId:b.imovelId,benefId:bid,item:it.label,prazo:it.label==='Elaboração do Projeto'?pjIso:'',dRel:'',dApr:'',dSolic:'',dec:'',dPag:pj0||'',vPago:pj0?it.valor:null,obs:''});n++}});return n}
 function part2Ater(id,bs){
   const items=inImv('pag',id);
-  const heads=[['Beneficiário',1],['Item',1],['Período de referência'],['Valor previsto'],['Valor autorizado',1],['Data da autorização de pagamento',1],['Ofício / SEI'],['Situação'],['']];
+  const heads=[['Beneficiário',1],['Item',1],['Período de referência'],['Valor previsto'],['Valor autorizado',1],['Data da autorização de pagamento',1],['Nº Ofício/Processo'],['Situação'],['']];
   const rows=items.map(r=>{
     const tr=h('tr'),c=()=>aterPag(S.pag[r.id]); const b=S.benef[r.benefId];
     tr.append(tdx(selEl([['','— escolher —'],...bs.map(x=>[x.id,x.nome||'(sem nome)'])],r.benefId,v=>{setField('pag',r.id,'benefId',v);render()},'Beneficiário')));
@@ -5551,9 +5558,9 @@ function cpfEl(val,onSet,o={}){
 }
 /* ofício */
 function ofInputs(coll,id){const d=S[coll][id];const set=(f,v)=>{const x=S[coll][id];if(!x)return;x[f]=v;persist(coll,id)};
-  return h('div',{class:'ofc'},txtEl(d.ofNum||'',v=>set('ofNum',v),{cls:'ofn',label:'Nº do ofício',ph:'Nº'}),txtEl(d.ofData||'',v=>set('ofData',v),{type:'date',cls:'dt',label:'Data do ofício'}),txtEl(d.sei||'',v=>set('sei',v),{cls:'ofn',label:'Nº SEI do envio ao banco',ph:'SEI'}))}
+  return h('div',{class:'ofc'},txtEl(d.ofNum||'',v=>set('ofNum',v),{cls:'ofn',label:'Nº do Ofício/Processo',ph:'Nº'}))}
 function ofNumEl(coll,id){const d=S[coll][id];return txtEl(d.ofNum||'',v=>{const x=S[coll][id];if(!x)return;x.ofNum=v;persist(coll,id)},{cls:'ofn',label:'Nº do ofício',ph:'Nº'})}
-const ofTxt=l=>{const a=l.ofNum?('Ofício '+l.ofNum+(l.ofData?' · '+fmtD(l.ofData):'')):'',b=l.sei?('SEI '+l.sei):'';return a&&b?a+' · '+b:(a||b||'–')};
+const ofTxt=l=>l.ofNum||'–';
 /* ===== importar listas: beneficiários, liberações passadas (SIB) e pagamentos passados (ATER) ===== */
 function importarListas(id){
   const op=(tit,desc,fn)=>h('button',{type:'button',class:'btn imp-op',style:'display:block;width:100%;text-align:left;padding:12px 14px;margin:8px 0',onclick:fn},h('b',{text:tit,style:'display:block;font-size:15px'}),h('span',{class:'hint2',text:desc}));
@@ -5657,7 +5664,7 @@ function anexoModal(id,modo){
   const G={};bs.forEach(b=>{G[b.id]={};cols.forEach(c=>{G[b.id][c.k]=cel(b,c)})});
   const passa=x=>x&&(st.f==='todos'||(st.f==='ok'?x.ok:!x.ok));
   const entradas=()=>bs.map(b=>({b,its:cols.filter(c=>st.B.has(b.id)&&st.I.has(c.k)&&passa(G[b.id][c.k])).map(c=>G[b.id][c.k])})).filter(e=>e.its.length);
-  const num=h('input',{type:'text',placeholder:'Ex.: 123/2026','aria-label':'Número do ofício'}),sei=h('input',{type:'text',placeholder:'Ex.: 12345678','aria-label':'Número SEI do documento de envio ao banco'}),dat=h('input',{type:'date',value:iso(new Date()),'aria-label':'Data do ofício'});
+  const num=h('input',{type:'text',placeholder:'Ex.: 123/2026','aria-label':'Número do Ofício/Processo'}),sei=h('input',{type:'text',placeholder:'Ex.: 12345678','aria-label':'Número SEI do documento de envio ao banco'}),dat=h('input',{type:'date',value:iso(new Date()),'aria-label':'Data do ofício'});
   const reg=h('input',{type:'checkbox'});reg.checked=false;reg.disabled=!!ui.ro;
   const tot=h('b',{class:'anx-tot'});
   const mkL=(tit,items0,S0,keyOf,labOf,subOf,okOf)=>{const items=()=>items0.filter(okOf);
@@ -5673,7 +5680,7 @@ function anexoModal(id,modo){
   const allBtn=h('button',{class:'btn small',type:'button',text:sib?'Todos os beneficiários e itens':'Todos os beneficiários e parcelas',onclick:()=>{bs.forEach(b=>st.B.add(b.id));cols.forEach(c=>st.I.add(c.k));draw()}}),clr=h('button',{class:'btn small',type:'button',text:'Limpar tudo',onclick:()=>{st.B.clear();st.I.clear();draw()}});
   const draw=()=>{pB.upd();pI.upd();const E=entradas(),n=E.reduce((a,e)=>a+e.its.length,0),t=E.reduce((a,e)=>a+e.its.reduce((s,i)=>s+N(i.valor),0),0);tot.textContent=n+(n===1?(sib?' item':' parcela'):(sib?' itens':' parcelas'))+' · '+E.length+(E.length===1?' beneficiário':' beneficiários')+' · total '+brl(t)};
   const pronto=()=>{const E=entradas();if(!E.length){toast('Marque ao menos um beneficiário e um '+(sib?'item.':'parcela.'));return null}return E};
-  const regis=E=>{const n=num.value.trim(),sn=sei.value.trim();if(!(reg.checked&&!ui.ro))return true;if(!n&&!sn){toast('Informe o número do ofício ou o Nº SEI para registrá-lo nas linhas, ou desmarque o registro.');return false}
+  const regis=E=>{const n=num.value.trim(),sn=sei.value.trim();if(!(reg.checked&&!ui.ro))return true;if(!n&&!sn){toast('Informe o Nº do Ofício/Processo');return false}
     E.forEach(e=>e.its.forEach(x=>x.docs.forEach(r=>{const d=S[r.coll][r.id];if(d){if(n){d.ofNum=n;d.ofData=dat.value}if(sn)d.sei=sn;persist(r.coll,r.id)}})));flushNow();render();return true};
   const gen=h('button',{class:'btn primary keepbtn',type:'button',text:'Gerar PDF do anexo',onclick:()=>{const E=pronto();if(!E)return;if(!regis(E))return;
     const n=num.value.trim(),dt=dat.value,sn=sei.value.trim();
@@ -5686,11 +5693,11 @@ function anexoModal(id,modo){
   const plan=h('button',{class:'btn keepbtn',type:'button',text:'Planilha do anexo',onclick:()=>{const E=pronto();if(!E)return;if(!regis(E))return;
     planilhaModal(id,modo,E.map(e=>({b:e.b,its:e.its.map(x=>({nome:x.nome,valor:x.valor}))})),{ofNum:num.value.trim(),ofData:dat.value,sei:sei.value.trim()},()=>anexoModal(id,modo))}});
   const wrap=h('div',{class:'mbody lote'},seg,
-    h('p',{class:'hint2',text:'Anexo do ofício ao Banco. Escolha um ou todos os beneficiários do imóvel e um ou todos os '+(sib?'itens':'as parcelas')+', já '+(sib?'liberados':'autorizados')+' ou não, e gere o PDF ou a planilha (para copiar e colar).'}),
-    h('div',{class:'mrow'},h('label',null,'Ofício nº',num),h('label',null,'Data do ofício',dat),h('label',null,'Nº SEI do envio ao banco',sei),h('label',null,'Situação',fs)),
+    h('p',{class:'hint2',text:'Anexo do ofício ao Banco. Escolha um ou todos os beneficiários do imóvel e '+(sib?'um ou todos os itens':'uma ou todas as parcelas')+', já '+(sib?'liberados':'autorizados')+' ou não, e gere o PDF ou a planilha (para copiar e colar).'}),
+    h('div',{class:'mrow'},h('label',null,'Nº do Ofício/Processo',num),h('label',null,'Data do ofício',dat),h('label',null,'Situação',fs)),
     h('div',{class:'mrow'},allBtn,clr),
     h('div',{class:'mrow',style:'align-items:stretch;flex-wrap:wrap;gap:10px'},pB.node,pI.node),
-    h('div',{class:'mrow mfoot'},tot,h('label',{class:'inl'},reg,'Registrar o ofício e o Nº SEI nas linhas já lançadas'),plan,gen));
+    h('div',{class:'mrow mfoot'},tot,h('label',{class:'inl'},reg,'Registrar o Nº do Ofício/Processo nas linhas já lançadas'),plan,gen));
   if(!cols.length){openModal(titulo,h('div',{class:'mbody lote'},seg,h('div',{class:'empty'},h('b',{text:sib?'Nenhum item contratado':'Nenhuma parcela com valor'}),sib?'Cadastre os itens dos beneficiários na tela do imóvel.':'Preencha os valores do contrato de ATER dos beneficiários.')));return}
   openModal(titulo,wrap);draw();
 }
@@ -6365,8 +6372,8 @@ function loteMatriz(id,modo){
   const fim=(msg,E,mt)=>{fv.pct=100;(ui.matUlt=ui.matUlt||{})[modo]={E,meta:mt};ui.matOk={modo,msg};sel.clear();MB.clear();MI.clear();flushNow();render();loteMatriz(id,modo)};
   if(sib){
     body.append(h('p',{class:'hint2',text:'Escolha os beneficiários e os itens (o lote é o cruzamento) e ajuste caso a caso nos cartões. Para lançar liberações antigas, altere a data.'}),tools,chipsEl,listBar,box,pctBar,
-      h('div',{class:'mrow'},fld('Data da liberação',inp('date','Data da liberação','dLib')),fld('Data da aprovação do relatório de SIB',inp('date','Data da aprovação do relatório de SIB','dPrest'))));
-    run=()=>{const v={dLib:fv.dLib||'',dPrest:fv.dPrest||'',parecer:fv.dPrest?'Aprovado':''},campos=Object.keys(v).filter(k=>v[k]);
+      h('div',{class:'mrow'},fld('Data da liberação',inp('date','Data da liberação','dLib')),fld('Data da aprovação do relatório de SIB',inp('date','Data da aprovação do relatório de SIB','dPrest')),fld('Nº do Ofício/Processo (opcional)',inp('text','Nº do Ofício/Processo','ofNum','Nº'))));
+    run=()=>{const v={dLib:fv.dLib||'',dPrest:fv.dPrest||'',parecer:fv.dPrest?'Aprovado':'',ofNum:(fv.ofNum||'').trim()},campos=Object.keys(v).filter(k=>v[k]);
       if(!v.dLib){toast('Informe a data da liberação.');return}
       const E=entradas(1),n=E.reduce((a,e)=>a+e.its.length,0);if(!n){toast('Marque ao menos um item a liberar.');return}
       const lt={id:uid(),tipo:'lib',rot:'Liberação · '+n+(n>1?' itens':' item'),em:new Date().toISOString()};
@@ -6378,15 +6385,15 @@ function loteMatriz(id,modo){
       fim(n+(n>1?' itens lançados.':' item lançado.'),E,{dLib:v.dLib})};
   }else{
     body.append(h('p',{class:'hint2',text:'Escolha os beneficiários e as parcelas (o lote é o cruzamento) e ajuste caso a caso nos cartões. Para lançar autorizações antigas, altere a data. O valor autorizado recebe o valor previsto de cada parcela.'}),tools,chipsEl,listBar,box,
-      h('div',{class:'mrow'},fld('Data da autorização de pagamento',inp('date','Data da autorização de pagamento','dPag'))));
-    run=()=>{const v={dPag:fv.dPag||''},campos=['dPag','vPago'];
+      h('div',{class:'mrow'},fld('Data da autorização de pagamento',inp('date','Data da autorização de pagamento','dPag')),fld('Nº do Ofício/Processo (opcional)',inp('text','Nº do Ofício/Processo','ofNum','Nº'))));
+    run=()=>{const v={dPag:fv.dPag||'',ofNum:(fv.ofNum||'').trim()},campos=['dPag','vPago'];if(v.ofNum)campos.push('ofNum');
       if(!v.dPag){toast('Informe a data da autorização de pagamento.');return}
       const E=entradas(1),n=E.reduce((a,e)=>a+e.its.length,0);if(!n){toast('Marque ao menos uma parcela a autorizar.');return}
       const lt={id:uid(),tipo:'pag',rot:'Autorização de pagamento · '+n+(n>1?' parcelas':' parcela'),em:new Date().toISOString()};
       bs.forEach(b=>cols.forEach(c=>{if(!sel.has(K(b,c)))return;const x=G[b.id][c.k];if(x.t!=='free')return;let p=x.l,pid=p&&Object.keys(S.pag).find(k=>S.pag[k]===p);
         if(p){const antes={};campos.forEach(k=>{antes[k]=p[k]==null?(k==='vPago'?null:''):p[k]});p.lote={...lt,antes}}
         else{const pj=b.aData?addM(b.aData,1):null;pid=addDoc('pag',{imovelId:id,benefId:b.id,item:c.k,prazo:c.k==='Elaboração do Projeto'&&pj?iso(pj):'',dRel:'',dApr:'',dSolic:'',dec:'',dPag:'',vPago:null,obs:'',lote:{...lt,antes:null}});p=S.pag[pid]}
-        p.dPag=v.dPag;p.vPago=x.it.valor;persist('pag',pid)}));
+        p.dPag=v.dPag;p.vPago=x.it.valor;if(v.ofNum)p.ofNum=v.ofNum;persist('pag',pid)}));
       fim(n+(n>1?' parcelas lançadas.':' parcela lançada.'),E,{dLib:v.dPag})};
   }
   bG=h('button',{class:'btn primary keepbtn',type:'button',text:sib?'Registrar liberação':'Registrar autorização',onclick:run});
@@ -6433,7 +6440,7 @@ function loteModal(id,modo){
         if(l&&l.dLib)return mk(b,'já liberado em '+fmtD(l.dLib),1,0,brl(it.valor));
         return mk(b,l?'atualiza a linha existente':'cria nova liberação',0,1,brl(it.valor))});draw()};
       body.append(h('p',{class:'hint2',text:'Escolha o item e preencha os dados uma vez. Cada beneficiário marcado recebe uma liberação com o valor do seu próprio item; depois cada linha pode ser editada normalmente.'}),
-        h('div',{class:'mrow'},fld('Item',sel)),h('div',{class:'mrow'},fld('Data da solicitação',dSol),fld('Data da liberação',dLib),fld('Ofício (nº)',ofN),fld('Data do ofício',ofD),fld('Nº SEI do envio ao banco',seiN),fld('Prestação de contas',dPr),fld('Parecer',par)),box);
+        h('div',{class:'mrow'},fld('Item',sel)),h('div',{class:'mrow'},fld('Data da solicitação',dSol),fld('Data da liberação',dLib),fld('Nº do Ofício/Processo',ofN),fld('Data do ofício',ofD),fld('Prestação de contas',dPr),fld('Parecer',par)),box);
       run=()=>{const v={dSol:dSol.value,dLib:dLib.value,ofNum:ofN.value.trim(),ofData:ofD.value,sei:seiN.value.trim(),dPrest:dPr.value,parecer:par.value};const campos=Object.keys(v).filter(k=>v[k]);
         if(!v.dSol&&!v.dLib){toast('Informe ao menos a data da solicitação ou a da liberação.');return}
         const lt={id:uid(),tipo:'lib',rot:'Liberação · '+(opts.find(o=>o[0]===sel.value)||[])[1],em:new Date().toISOString()};let n=0;
@@ -6468,7 +6475,7 @@ function loteModal(id,modo){
         if(p&&N(p.vPago)>=it.valor-0.005)return mk(b,'já autorizado em '+fmtD(p.dPag),1,0,brl(it.valor));
         return mk(b,p?'atualiza a linha existente':'cria a autorização',0,1,brl(it.valor))});draw()};
       body.append(h('p',{class:'hint2',text:'Escolha o item e preencha uma vez. Cada beneficiário marcado recebe a autorização com o valor previsto do seu próprio contrato (você pode desmarcar a opção para lançar só as datas e a decisão).'}),
-        h('div',{class:'mrow'},fld('Item',sel)),h('div',{class:'mrow'},fld('Data da solicitação',dS),fld('Aprovação do relatório',dA),fld('Decisão',dec),fld('Ofício (nº)',ofN),fld('Data do ofício',ofD),fld('Nº SEI do envio ao banco',seiN),fld('Data da autorização de pagamento',dP)),
+        h('div',{class:'mrow'},fld('Item',sel)),h('div',{class:'mrow'},fld('Data da solicitação',dS),fld('Aprovação do relatório',dA),fld('Decisão',dec),fld('Nº do Ofício/Processo',ofN),fld('Data do ofício',ofD),fld('Data da autorização de pagamento',dP)),
         h('label',{class:'inl'},pay,' Lançar o valor autorizado = valor previsto de cada beneficiário (exige a data da autorização)'),box);
       run=()=>{const v={dSolic:dS.value,dApr:dA.value,dec:dec.value,ofNum:ofN.value.trim(),ofData:ofD.value,sei:seiN.value.trim(),dPag:dP.value};const campos=Object.keys(v).filter(k=>v[k]);
         if(pay.checked){if(!v.dPag){toast('Para lançar o valor autorizado, informe a data da autorização.');return}campos.push('vPago')}
@@ -6638,7 +6645,7 @@ function replicaModal(tipo,rid){
   const outros=benOf(imv).filter(b=>b.id!==src.benefId);
   if(!outros.length){toast('Este imóvel não tem outros beneficiários.');return}
   const opts=sib?[['d','Datas (liberação e aprovação do relatório de SIB)',true],['o','Ofício (nº)',true],['v','Valor liberado',false],['p','Parecer',false],['c','Criar a liberação, com os mesmos itens, para quem ainda não tem',true]]
-    :[['d','Datas (solicitação e aprovação do relatório)',false],['e','Decisão (aprovado, providências, fiscalização)',true],['o','Ofício ao Banco (nº, data e Nº SEI)',true],['v','Valor autorizado',true],['g','Data da autorização de pagamento',true],['c','Criar a autorização para quem ainda não tem esse item',true]];
+    :[['d','Datas (solicitação e aprovação do relatório)',false],['e','Decisão (aprovado, providências, fiscalização)',true],['o','Nº do Ofício/Processo (e data)',true],['v','Valor autorizado',true],['g','Data da autorização de pagamento',true],['c','Criar a autorização para quem ainda não tem esse item',true]];
   const cbs={};const box=h('div',{class:'repl'},...opts.map(([k,t,on])=>{const cb=h('input',{type:'checkbox'});cb.checked=on;cbs[k]=cb;return h('label',{class:'inl'},cb,' '+t)}));
   const ow=h('input',{type:'checkbox'});
   const qual=sib?lineItens(src).map(x=>x.desc||'item').join(', '):(src.item||'item');
