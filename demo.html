@@ -2014,6 +2014,11 @@ body:not(.on-login) .x13-pie3d .fg .mv{transition:transform .28s cubic-bezier(.2
 .mx-ph{flex-wrap:wrap}.mx-ph input{min-width:0;flex:1 1 120px}
 .decg.lote-seg{flex-wrap:wrap}
 @media (max-width:700px){.mbody input[type=date],.mbody input[type=search],.mbody input[type=text],.mbody select{max-width:100%;min-width:0}.mrow>label{flex:1 1 140px;min-width:0}}
+
+.mx-pct[hidden],.mx-vm[hidden]{display:none!important}.mx-vm{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}.mx-vm .segb.on{background:#0f7a43;color:#fff;border-color:#0f7a43}
+.mx-gv{margin:6px 10px 8px;padding:8px;border:1px dashed #0f7a43;border-radius:10px;background:#f6fbf8}.mx-gv input,.mx-gr input{width:100%;font-weight:700}.mx-gp{font-size:12.5px;color:#0b5a32;margin-top:4px}.mx-gp.bad{color:#8a1c12}
+.mx-grp{margin:8px 10px;padding:10px;border:1px solid #a9d9bd;border-left:5px solid #0f7a43;border-radius:10px;background:#f6fbf8}.mx-gh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.mx-tag{font-size:11px;background:#dff0e6;color:#0b5a32;border-radius:999px;padding:2px 8px;font-weight:700}
+.mx-bar2{height:8px;background:#dfe6ee;border-radius:99px;margin:8px 0 4px;overflow:hidden}.mx-bar2 i{display:block;height:100%;background:#0f7a43}.mx-gr{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin:8px 0}.mx-gr label{flex:1;min-width:140px}
 </style>
 
 <script>
@@ -6311,7 +6316,8 @@ function loteMatriz(id,modo){
     if(sib){const it=itensOf(b).find(x=>norm(x.desc)===c.k);if(!it)return {t:'none'};
       const v=N(it.valor),Ls=inImv('lib',id).map(q=>S.lib[q.id]).filter(q=>q&&q.benefId===b.id&&(q.itens||[]).includes(it.id));
       if(Ls.some(q=>(q.itens||[]).length>1))return {t:'lock',v,m:'em outra linha'};
-      const done=Ls.filter(q=>q.dLib),rel=done.reduce((s0,q)=>s0+sibLib(q).vlib,0),pend=Ls.find(q=>!q.dLib)||null;
+      const done=Ls.filter(q=>q.dLib),rel=done.reduce((s0,q)=>s0+sibLib(q).vlib,0),pend=Ls.find(q=>!q.dLib)||null,gl=Ls.find(q=>q.grp);
+      if(gl)return {t:'grp',v,it,gid:gl.grp,rel,saldo:Math.max(0,v-rel),m:(v>0&&rel>=v-0.005?'concluído · ':'em grupo · ')+'saldo '+brl(Math.max(0,v-rel))};
       if(v>0&&rel>=v-0.005)return {t:'lock',v,m:'liberado '+fmtD(done.map(q=>q.dLib).sort().pop())};
       return {t:'free',v,it,l:pend,rel,saldo:Math.max(0,v-rel)}}
     const it=aterItens(b).find(x=>x.label===c.k);if(!it||!(it.valor>0))return {t:'none'};
@@ -6329,7 +6335,13 @@ function loteMatriz(id,modo){
   const todas=()=>{const a=[];bs.forEach(b=>cols.forEach(c=>{if(av(G[b.id][c.k]))a.push(K(b,c))}));return a};
   const tog=keys=>{const all=keys.length>0&&keys.every(k=>sel.has(k));keys.forEach(k=>all?sel.delete(k):sel.add(k));draw()};
   const pct=()=>{const p=N(fv.pct);return p>=1&&p<100?p:100};
-  const amt=x=>x.saldo==null?x.v:(pct()>=100?x.saldo:Math.min(x.saldo,Math.round(x.v*pct())/100));
+  const vm=()=>sib&&fv.vm==='val';fv.vals=fv.vals||{};
+  const nv=t=>{t=String(t||'').replace(/[^\d,.-]/g,'');return parseFloat(t.replace(/\./g,'').replace(',','.'))||0};
+  const rateio=(its,v)=>{const S0=its.reduce((a,i)=>a+i.s,0);if(!S0)return its.map(()=>0);const r=its.map(i=>Math.round(v*i.s/S0*100)/100),d=Math.round((v-r.reduce((a,x)=>a+x,0))*100)/100;if(d){let k=0;its.forEach((i,j)=>{if(i.s>its[k].s)k=j});r[k]=Math.round((r[k]+d)*100)/100}return r};
+  const plano=()=>bs.map(b=>{const its=cols.filter(c=>sel.has(K(b,c))&&G[b.id][c.k].t==='free').map(c=>({c,x:G[b.id][c.k],s:G[b.id][c.k].saldo}));if(!its.length)return null;
+    const tot=its.reduce((a,i)=>a+i.s,0),v=nv(fv.vals[b.id]);let err='',skip=!(v>0);if(skip){}else if(its.length<2)err='marque dois ou mais itens para liberar por valor';else if(v>tot+0.005)err='o valor passa do saldo do grupo ('+brl(tot)+')';
+    return {b,its,tot,v,err,skip,r:err||skip?[]:rateio(its,v)}}).filter(Boolean);
+  const amt=x=>x.saldo==null?x.v:(vm()?x.saldo:pct()>=100?x.saldo:Math.min(x.saldo,Math.round(x.v*pct())/100));
   const entradas=fr=>bs.map(b=>({b,its:cols.filter(c=>sel.has(K(b,c))&&(fr?G[b.id][c.k].t==='free':av(G[b.id][c.k]))).map(c=>{const x=G[b.id][c.k],a=amt(x);return {nome:c.nome+(x.t==='lock'?' · '+x.m:'')+(x.saldo!=null&&a<x.v-0.005&&x.v>0?' ('+Math.round(a/x.v*100)+'%)':''),valor:a}})})).filter(e=>e.its.length);
   const meta=()=>({dSol:fv.dSol||fv.dSolic||'',ofNum:(fv.ofNum||'').trim(),ofData:fv.ofData||'',sei:(fv.sei||'').trim()});
   const MB=(ui.matB=ui.matB||{lib:new Set(),pag:new Set()})[modo],MI=(ui.matI=ui.matI||{lib:new Set(),pag:new Set()})[modo];
@@ -6360,13 +6372,16 @@ function loteMatriz(id,modo){
   const incCb=h('input',{type:'checkbox'});incCb.checked=INC();incCb.addEventListener('change',()=>{ui.matInc[modo]=incCb.checked;if(!incCb.checked)[...sel].forEach(k=>{const [bi,ck]=k.split('|');if(!(G[bi]&&G[bi][ck]&&G[bi][ck].t==='free'))sel.delete(k)});draw()});
   const listBar=h('div',{class:'mx-lb'},qL,h('label',{class:'inl mx-only'},onlyCb,' só marcados'),h('label',{class:'inl mx-only',title:'Inclui na planilha os casos que já foram '+(sib?'liberados':'autorizados')+'. O registro do lote continua só para os pendentes.'},incCb,sib?' incluir já liberados (planilha)':' incluir já autorizados (planilha)'),expBtn);
   const pctBar=h('div',{class:'mx-pct'});
+  const vmBar=h('div',{class:'mx-vm'},h('span',{class:'mx-lab',text:'Como liberar'}),...[['pct','Percentual'],['val','Valor (R$) · agrupado']].map(([k,t])=>h('button',{type:'button',class:'segb','data-vm':k,text:t,onclick:()=>{fv.vm=k;if(k==='val')fv.pct=100;draw()}})),h('small',{class:'hint2',id:'mxVmHint'}));
+  if(!sib)vmBar.hidden=true;
   const setPct=p=>{fv.pct=p;draw()};
   const outro=h('input',{type:'text',inputmode:'numeric',maxlength:'2',placeholder:'00','aria-label':'Outro percentual (dois dígitos)'});
   outro.addEventListener('input',()=>{outro.value=outro.value.replace(/\D/g,'').slice(0,2);if(outro.value.length===2){const p=+outro.value;if(p>=10&&p<=99)setPct(p)}});
   outro.addEventListener('change',()=>{if(outro.value&&!(outro.value.length===2&&+outro.value>=10)){toast('Use dois dígitos, de 10 a 99.');outro.value=''}});
   const pctBtns=[100,10,20,25,30,50,75].map(p=>h('button',{type:'button',class:'mx-pc','data-p':String(p),onclick:()=>{outro.value='';setPct(p)}},p===100?'100% (integral)':p+'%'));
   pctBar.append(h('span',{class:'mx-lab',text:'Percentual do item a liberar'}),...pctBtns,h('label',{class:'mx-ot'},'Outro ',outro,' %'),h('small',{class:'hint2',id:'mxPctHint'}));
-  const updPct=()=>{if(!sib)return;const p=pct();pctBtns.forEach(b=>b.classList.toggle('on',+b.dataset.p===p&&!(outro.value&&p!==100)));if(p<100&&![10,20,25,30,50,75].includes(p))pctBtns.forEach(b=>b.classList.remove('on'));pctBar.querySelector('#mxPctHint').textContent=p<100?'Libera '+p+'% do valor de cada item marcado; o saldo continua livre para nova liberação.':'Em regra, liberação integral do item.'};
+  const updPct=()=>{if(!sib)return;const p=pct();vmBar.querySelectorAll('[data-vm]').forEach(b=>{const on=(b.dataset.vm==='val')===vm();b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});pctBar.hidden=vm();
+    vmBar.querySelector('#mxVmHint').textContent=vm()?'Marque os itens do grupo (dois ou mais) e informe um valor por beneficiário: ele é descontado proporcionalmente do saldo de cada item, e os itens ficam agrupados.':'';pctBtns.forEach(b=>b.classList.toggle('on',+b.dataset.p===p&&!(outro.value&&p!==100)));if(p<100&&![10,20,25,30,50,75].includes(p))pctBtns.forEach(b=>b.classList.remove('on'));pctBar.querySelector('#mxPctHint').textContent=p<100?'Libera '+p+'% do valor de cada item marcado; o saldo continua livre para nova liberação.':'Em regra, liberação integral do item.'};
   const draw=()=>{
     pB.upd();pI.upd();updPct();expBtn.textContent=bs.every(b=>X.exp.has(b.id))?'Recolher todos':'Expandir todos';
     const tx=norm(qL.value),vis=bs.filter(b=>(!tx||norm((b.nome||'')+' '+(b.cpf||'')).includes(tx))&&(!X.only||cols.some(c=>sel.has(K(b,c)))));
@@ -6378,21 +6393,48 @@ function loteMatriz(id,modo){
       const head=h('div',{class:'mx-bh'},arrow,h('label',{class:'mx-bl'},cb,h('span',{class:'mx-bn'},h('b',{text:b.nome||'(sem nome)'}),h('small',{text:b.cpf?cpfF(b.cpf):''})),
         h('span',{class:'mx-bs'},h('b',{text:nOn?brl(vOn):(ks.length?brl(vAll):'–')}),h('small',{text:nOn?nOn+' de '+ks.length+' marcado(s)':(ks.length?ks.length+' livre(s)':'nada a lançar')}))));
       const its=open?cols.filter(c=>G[b.id][c.k].t!=='none').map(c=>{const x=G[b.id][c.k],k=K(b,c);
-        if(x.t==='lock'&&!INC())return h('div',{class:'mx-it lock'},h('span',{class:'mx-ck',text:'✓'}),h('span',{class:'mx-in',text:c.nome}),h('span',{class:'mx-st',text:x.m}),h('span',{class:'mx-iv',text:brl(x.v)}));
+        if((x.t==='lock'&&!INC())||x.t==='grp')return h('div',{class:'mx-it lock'},h('span',{class:'mx-ck',text:'✓'}),h('span',{class:'mx-in',text:c.nome}),h('span',{class:'mx-st',text:x.m}),h('span',{class:'mx-iv',text:brl(x.v)}));
         const ic=h('input',{type:'checkbox','aria-label':c.nome+' de '+(b.nome||'beneficiário')});ic.checked=sel.has(k);ic.addEventListener('change',()=>{ic.checked?sel.add(k):sel.delete(k);draw()});
         return h('label',{class:'mx-it'+(sel.has(k)?' on':'')},ic,h('span',{class:'mx-in',text:c.nome}),h('span',{class:'mx-st',text:x.t==='lock'?x.m:x.rel>0?'já liberado '+Math.round(x.rel/x.v*100)+'% · saldo '+brl(x.saldo):(x.l?'atualiza linha':'nova linha')}),h('span',{class:'mx-iv',text:brl(amt(x))}))}):[];
-      return h('div',{class:'mx-card'+(nOn?' on':'')},head,...(open?[h('div',{class:'mx-its'},...its)]:[]))}):[h('p',{class:'hint2',text:'Nenhum beneficiário encontrado.'})]));
-    const E=entradas(),n=E.reduce((a,e)=>a+e.its.length,0),t=E.reduce((a,e)=>a+e.its.reduce((s,i)=>s+N(i.valor),0),0);
+      const extra=[];
+      if(sib&&vm()){const pb=plano().find(p=>p.b.id===b.id);if(pb){const vi=h('input',{type:'text',inputmode:'decimal',placeholder:'0,00','aria-label':'Valor a liberar para o grupo de '+(b.nome||'beneficiário')});vi.value=fv.vals[b.id]||'';
+        const pv=h('div',{class:'mx-gp'});const up=()=>{const q=plano().find(p=>p.b.id===b.id);pv.className='mx-gp'+(q&&q.err?' bad':'');pv.textContent=!q?'':q.skip?'Informe o valor a liberar (ou desmarque os itens).':q.err?q.err.charAt(0).toUpperCase()+q.err.slice(1)+'.':'Saldo depois: '+q.its.map((i,k)=>i.c.nome+' '+brl(i.s-q.r[k])).join(' · ');updSum()};
+        vi.addEventListener('input',()=>{fv.vals[b.id]=vi.value;up()});up();extra.push(h('div',{class:'mx-gv'},h('label',null,'Valor a liberar para o grupo (R$) ',vi),pv))}}
+      if(sib){const gids=[...new Set(cols.map(c=>G[b.id][c.k]).filter(x=>x.t==='grp').map(x=>x.gid))];
+        gids.forEach(gid=>{const gi=cols.filter(c=>G[b.id][c.k].t==='grp'&&G[b.id][c.k].gid===gid).map(c=>({c,x:G[b.id][c.k]})),tt=gi.reduce((a,i)=>a+i.x.v,0),ll=gi.reduce((a,i)=>a+i.x.rel,0),sg=Math.max(0,tt-ll);
+          const gv=h('input',{type:'text',inputmode:'decimal',placeholder:'0,00','aria-label':'Valor a liberar neste grupo'});
+          extra.push(h('div',{class:'mx-grp'},h('div',{class:'mx-gh'},h('b',{text:gi.map(i=>i.c.nome).join(' + ')}),h('span',{class:'mx-tag',text:'Grupo · '+gi.length+' itens'})),
+            h('div',{class:'mx-bar2'},h('i',{style:'width:'+(tt?Math.min(100,ll/tt*100):0)+'%'})),
+            h('small',{text:'Liberado '+brl(ll)+' de '+brl(tt)+' · saldo '+brl(sg)+(sg<0.005?' · concluído':'')}),
+            ...(sg>=0.005?[h('div',{class:'mx-gr'},h('label',null,'Liberar mais (R$) ',gv),h('button',{type:'button',class:'btn small',text:'Liberar valor',onclick:()=>grpLib(b,gid,nv(gv.value))}))]:[]),
+            h('button',{type:'button',class:'btn small',text:'Desfazer grupo',onclick:()=>desfazGrupo(b,gid)})))})}
+      return h('div',{class:'mx-card'+(nOn?' on':'')},head,...(open?[h('div',{class:'mx-its'},...its)]:[]),...extra)}):[h('p',{class:'hint2',text:'Nenhum beneficiário encontrado.'})]));
+    updSum()};
+  const updSum=()=>{
+    const E=entradas(),n=E.reduce((a,e)=>a+e.its.length,0),t=vm()?plano().reduce((a,p)=>a+(p.err?0:p.v),0):E.reduce((a,e)=>a+e.its.reduce((s,i)=>s+N(i.valor),0),0);
     sumEl.replaceChildren(h('span',null,h('b',{text:String(n)}),n===1?(sib?' item':' parcela'):(sib?' itens':' parcelas')),h('span',null,h('b',{text:String(E.length)}),E.length===1?' beneficiário':' beneficiários'),h('span',{class:'mx-tt'},h('b',{text:brl(t)}),' total do lote'));
-    const nF=entradas(1).reduce((a,e)=>a+e.its.length,0);if(bG)bG.disabled=!nF;if(bP)bP.disabled=!n&&!(ui.matUlt&&ui.matUlt[modo])};
+    const nF=vm()?plano().filter(p=>!p.err&&!p.skip).length:entradas(1).reduce((a,e)=>a+e.its.length,0);if(bG)bG.disabled=!nF;if(bP)bP.disabled=!n&&!(ui.matUlt&&ui.matUlt[modo])};
   const tools=h('div',{class:'mrow'},h('button',{class:'btn small',type:'button',text:sib?'Todos os beneficiários e itens':'Todos os beneficiários e parcelas',onclick:()=>{bs.forEach(b=>MB.add(b.id));cols.forEach(c=>MI.add(c.k));recompute()}}),h('button',{class:'btn small',type:'button',text:'Limpar tudo',onclick:()=>{MB.clear();MI.clear();sel.clear();draw()}}));
   let run=null;
-  const fim=(msg,E,mt)=>{fv.pct=100;(ui.matUlt=ui.matUlt||{})[modo]={E,meta:mt};ui.matOk={modo,msg};sel.clear();MB.clear();MI.clear();flushNow();render();loteMatriz(id,modo)};
+  const fim=(msg,E,mt)=>{fv.pct=100;fv.vals={};(ui.matUlt=ui.matUlt||{})[modo]={E,meta:mt};ui.matOk={modo,msg};sel.clear();MB.clear();MI.clear();flushNow();render();loteMatriz(id,modo)};
+  const grpLib=(b,gid,v)=>{const its=cols.filter(c=>G[b.id][c.k].t==='grp'&&G[b.id][c.k].gid===gid).map(c=>({c,x:G[b.id][c.k],s:G[b.id][c.k].saldo})),tot=its.reduce((a,i)=>a+i.s,0);
+    if(!(v>0)){toast('Informe o valor a liberar.');return}if(v>tot+0.005){toast('O valor passa do saldo do grupo ('+brl(tot)+').');return}if(!fv.dLib){toast('Informe a data da liberação.');return}
+    const r=rateio(its,v),lt={id:uid(),tipo:'lib',rot:'Liberação por valor · grupo',em:new Date().toISOString()};
+    its.forEach((q,k)=>{if(!(r[k]>0))return;const lid=addDoc('lib',{imovelId:id,benefId:b.id,itens:[q.x.it.id],dSol:'',dLib:fv.dLib,dPrest:fv.dPrest||'',parecer:fv.dPrest?'Aprovado':'',ofNum:(fv.ofNum||'').trim(),grp:gid,vLib:r[k],lote:{...lt,antes:null}});persist('lib',lid)});
+    fv.vals[b.id]='';fim('Liberação de '+brl(v)+' lançada no grupo.',[],{dLib:fv.dLib})};
+  const desfazGrupo=(b,gid)=>{if(!confirm('Desfazer o agrupamento? Os valores já liberados continuam registrados em cada item.'))return;Object.keys(S.lib).forEach(k=>{const l=S.lib[k];if(l&&l.benefId===b.id&&l.grp===gid){l.grp='';persist('lib',k)}});flushNow();toast('Grupo desfeito.');render();loteMatriz(id,modo)};
   if(sib){
-    body.append(h('p',{class:'hint2',text:'Escolha os beneficiários e os itens (o lote é o cruzamento) e ajuste caso a caso nos cartões. Para lançar liberações antigas, altere a data.'}),tools,chipsEl,listBar,box,pctBar,
+    body.append(h('p',{class:'hint2',text:'Escolha os beneficiários e os itens (o lote é o cruzamento) e ajuste caso a caso nos cartões. Para lançar liberações antigas, altere a data.'}),tools,chipsEl,listBar,box,vmBar,pctBar,
       h('div',{class:'mrow'},fld('Data da liberação',inp('date','Data da liberação','dLib')),fld('Data da aprovação do relatório de SIB',inp('date','Data da aprovação do relatório de SIB','dPrest')),fld('Nº do Ofício/Processo (opcional)',inp('text','Nº do Ofício/Processo','ofNum','Nº'))));
     run=()=>{const v={dLib:fv.dLib||'',dPrest:fv.dPrest||'',parecer:fv.dPrest?'Aprovado':'',ofNum:(fv.ofNum||'').trim()},campos=Object.keys(v).filter(k=>v[k]);
       if(!v.dLib){toast('Informe a data da liberação.');return}
+      if(vm()){const P=plano().filter(p=>!p.skip);if(!P.length){toast('Marque ao menos dois itens e informe o valor.');return}const ruim=P.find(p=>p.err);if(ruim){toast((ruim.b.nome||'Beneficiário')+': '+ruim.err+'.');return}
+        const lt={id:uid(),tipo:'lib',rot:'Liberação por valor · '+P.length+(P.length>1?' grupos':' grupo'),em:new Date().toISOString()};
+        P.forEach(p=>{const gid=uid();p.its.forEach((q,k)=>{if(!(p.r[k]>0))return;let l=q.x.l,lid=l&&Object.keys(S.lib).find(kk=>S.lib[kk]===l);const cp=[...campos,'vLib','grp'];
+          if(l){const antes={};cp.forEach(kk=>{antes[kk]=l[kk]==null?'':l[kk]});l.lote={...lt,antes}}
+          else{lid=addDoc('lib',{imovelId:id,benefId:p.b.id,itens:[q.x.it.id],dSol:'',dLib:'',dPrest:'',parecer:'',lote:{...lt,antes:null}});l=S.lib[lid]}
+          l.vLib=p.r[k];l.grp=gid;campos.forEach(kk=>{l[kk]=v[kk]});persist('lib',lid)})});
+        fv.vals={};fim(P.length+(P.length>1?' grupos liberados por valor.':' grupo liberado por valor.'),[],{dLib:v.dLib});return}
       const E=entradas(1),n=E.reduce((a,e)=>a+e.its.length,0);if(!n){toast('Marque ao menos um item a liberar.');return}
       const lt={id:uid(),tipo:'lib',rot:'Liberação · '+n+(n>1?' itens':' item'),em:new Date().toISOString()};
       bs.forEach(b=>cols.forEach(c=>{if(!sel.has(K(b,c)))return;const x=G[b.id][c.k];if(x.t!=='free')return;let l=x.l,lid=l&&Object.keys(S.lib).find(k=>S.lib[k]===l);
