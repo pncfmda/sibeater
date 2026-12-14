@@ -26,10 +26,6 @@ html,body{margin:0;height:100%;background:#f1f5f9;color:var(--txt);font:15px/1.4
 #links{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 #links a{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:0 10px;border-radius:9px;background:#f1f5f9;border:1px solid var(--borda);color:var(--txt);font-size:.78rem;font-weight:800;text-decoration:none}
 #links a:hover{background:#dcfce7;border-color:#86efac}
-#dica{position:fixed;left:50%;top:76px;transform:translateX(-50%);z-index:1200;width:min(520px,calc(100% - 24px));background:#fffbeb;border:1px solid #fcd34d;color:#422006;border-radius:12px;padding:12px 40px 12px 14px;font-size:.85rem;box-shadow:0 10px 30px rgba(15,23,42,.2);display:none}
-#dica.on{display:block}
-#dica b{display:block;margin-bottom:4px}
-#dica button{position:absolute;top:6px;right:6px;width:32px;height:32px;border:0;background:transparent;font-size:18px;cursor:pointer;color:#422006}
 .leaflet-control-layers{font:600 13px/1.4 Manrope,system-ui,sans-serif;border-radius:10px!important}
 .leaflet-control-layers-base label{padding:3px 2px}
 .dt-img{font-size:.72rem;color:var(--mut);margin-top:6px}
@@ -59,7 +55,6 @@ html,body{margin:0;height:100%;background:#f1f5f9;color:var(--txt);font:15px/1.4
 </header>
 <div id="mapa" role="region" aria-label="Mapa do imóvel"></div>
 <section id="painel" aria-live="polite"><h2 id="p-tit">Imóvel</h2><dl id="p-dl"></dl><div id="links"></div><div class="dt-img" id="dt-img">Fundo: imagem de detalhe (Esri) — pode ser antiga. Troque para "Sentinel-2 2024" no canto superior direito do mapa.</div><div class="fonte">Fonte das parcelas: SIGEF/INCRA (Geoportal INCRA), dados de 14/12/2026.</div></section>
-<div id="dica" role="status"><button type="button" aria-label="Fechar" id="dica-x">×</button><b>O KML do imóvel foi baixado e o Google Earth abriu no local.</b>Para ver o desenho lá: no Google Earth, abra o menu <b style="display:inline">Arquivo → Abrir arquivo KML local</b> (ou <b style="display:inline">Novo → Abrir arquivo KML local</b>) e escolha o arquivo que acabou de baixar, na pasta Downloads. No Google Earth Pro (programa do computador), basta dar dois cliques no arquivo.</div>
 <div id="aviso"><div><b id="a-tit">Imóvel não encontrado no SIGEF</b><span id="a-txt">Este SNCR não tem parcela certificada na base do SIGEF consultada.</span></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
@@ -141,12 +136,10 @@ html,body{margin:0;height:100%;background:#f1f5f9;color:var(--txt);font:15px/1.4
       const lat = c.lat.toFixed(6), lng = c.lng.toFixed(6);
       const zoomCop = Math.max(9, Math.min(15, map.getBoundsZoom(bb) - 1));
       const lk = [
-        ['🌍 Abrir no Google Earth (com o desenho)', `https://earth.google.com/web/@${lat},${lng},0a,${dist}d,35y,0h,0t,0r`],
+        ['🌍 Abrir no Google Earth', `https://earth.google.com/web/@${lat},${lng},0a,${dist}d,35y,0h,0t,0r`],
         ['🛰️ Imagens recentes (Copernicus)', `https://browser.dataspace.copernicus.eu/?zoom=${zoomCop}&lat=${lat}&lng=${lng}&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR&demSource3D=%22MAPZEN%22&cloudCoverage=30`]
       ];
       $('links').innerHTML = lk.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('');
-      const aGe = $('links').querySelector('a');
-      aGe.addEventListener('click', () => { if (!$('b-kml').disabled) $('b-kml').click(); $('dica').classList.add('on'); });
       $('p-tit').textContent = titulo;
       $('p-dl').innerHTML = [
         ['Município', munQ && uf ? `${munQ}/${uf}` : uf],
@@ -166,7 +159,6 @@ html,body{margin:0;height:100%;background:#f1f5f9;color:var(--txt);font:15px/1.4
     })
     .catch(() => aviso('Não foi possível carregar o mapa', 'Verifique a conexão e tente de novo.'));
 
-  $('dica-x').addEventListener('click', () => $('dica').classList.remove('on'));
   $('painel').addEventListener('click', e => { if (e.target.closest('h2')) $('painel').classList.toggle('min'); });
 }
 </script>
