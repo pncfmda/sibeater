@@ -730,16 +730,18 @@ select.input{
   let allRows = [];
   let allImoveis = [];
 
-  /* Mapas públicos (uMap) por imóvel, indexados pelo SNCR só com dígitos — arquivo mapas.json ao lado desta página */
-  let MAPAS = {};
-  function mapaUrl(sncr){
-    const k = String(sncr || '').replace(/\D/g, '');
-    const u = k && MAPAS[k];
-    return (typeof u === 'string' && /^https:\/\/umap\.openstreetmap\.fr\//.test(u)) ? u : '';
+  /* Mapa do imóvel (mapa.html): só para SNCR com parcelas no SIGEF, listados em mapas.json (campo "sigef"); parcelas em parcelas/UF.json */
+  let MAPAS = {}; let SIGEF = new Set();
+  function mapaUrl(g){
+    const k = String((g && g.sncr) || '').replace(/\D/g, '');
+    const uf = String((g && g.uf) || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2);
+    if (!k || !uf || !SIGEF.has(k)) return '';
+    const p = new URLSearchParams({sncr: k, uf, nome: g.nome || '', mun: (g.municipio && g.municipio !== 'Não informado') ? g.municipio : ''});
+    return 'mapa.html?' + p.toString();
   }
   fetch('mapas.json', {cache: 'no-cache'})
     .then(r => r.ok ? r.json() : {})
-    .then(j => { MAPAS = (j && j.mapas) || {}; try { if (allImoveis.length) renderLista(); } catch(e){} })
+    .then(j => { MAPAS = (j && j.mapas) || {}; SIGEF = new Set((j && j.sigef) || []); try { if (allImoveis.length) renderLista(); } catch(e){} })
     .catch(() => {});
   let filteredImoveis = [];
   let currentPage = 1;
@@ -1322,8 +1324,8 @@ select.input{
             <div class="rank-info">
               <div class="rank-name" title="${escapeAttr(g.nome)}">${escapeAttr(g.nome)}</div>
               <div class="rank-meta">
-                ${mapaUrl(g.sncr)
-                  ? `<a class="mapa-link" href="${escapeAttr(mapaUrl(g.sncr))}" target="_blank" rel="noopener" title="Abrir mapa público do imóvel (parcelas do SIGEF sobre imagem de satélite)">📍 ${escapeAttr(loc)} 🗺️</a>`
+                ${mapaUrl(g)
+                  ? `<a class="mapa-link" href="${escapeAttr(mapaUrl(g))}" target="_blank" rel="noopener" title="Abrir o mapa do imóvel (parcelas do SIGEF sobre imagem de satélite, com download do KML)">📍 ${escapeAttr(loc)} 🗺️</a>`
                   : `<span>📍 ${escapeAttr(loc)}</span>`}
                 ${sncrTxt}
                 <span class="financeira-tag">💼 Etapa Financeira</span>
@@ -1457,11 +1459,11 @@ select.input{
     const loc = [g.municipio, g.uf].filter(v => v && v !== 'Não informado' && v !== 'N/D').join(' / ') || '—';
     $('fzp-title').textContent = g.nome;
     $('fzp-sub').textContent = `${loc} ${g.sncr ? '· SNCR ' + g.sncr : ''}`;
-    const urlMapa = mapaUrl(g.sncr);
+    const urlMapa = mapaUrl(g);
     if (urlMapa){
       const a = document.createElement('a');
       a.className = 'fzp-mapa'; a.href = urlMapa; a.target = '_blank'; a.rel = 'noopener';
-      a.textContent = '🗺️ Abrir mapa público do imóvel';
+      a.textContent = '🗺️ Abrir mapa do imóvel (baixar KML)';
       $('fzp-sub').appendChild(document.createElement('br'));
       $('fzp-sub').appendChild(a);
     }

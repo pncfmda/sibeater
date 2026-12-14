@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only">
+<title>Mapa do imóvel — SIB de Alto Valor · PNCF</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--verde:#14532d;--verde2:#15803d;--ouro:#fbc02d;--txt:#0f172a;--mut:#475569;--borda:#e2e8f0}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#f1f5f9;color:var(--txt);font:15px/1.45 Manrope,system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#topo{position:fixed;top:0;left:0;right:0;z-index:1000;display:flex;align-items:center;gap:12px;padding:10px 14px;background:linear-gradient(120deg,#0b3d1f,#15803d 60%,#1d4ed8);color:#fff;box-shadow:0 4px 18px rgba(0,0,0,.18)}
+#topo .ico{width:38px;height:38px;border-radius:10px;background:rgba(255,255,255,.16);display:grid;place-items:center;font-size:20px;flex:none}
+#topo h1{margin:0;font-size:1.02rem;font-weight:800;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#topo p{margin:2px 0 0;font-size:.78rem;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#topo .txt{flex:1}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:10px;border:0;font:inherit;font-weight:800;font-size:.85rem;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn.kml{background:var(--ouro);color:#3b2a00}
+.btn.sec{background:rgba(255,255,255,.16);color:#fff}
+.btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#mapa{position:fixed;inset:62px 0 0 0}
+#painel{position:fixed;left:12px;bottom:12px;z-index:900;width:min(360px,calc(100% - 24px));max-height:45vh;overflow:auto;background:#fff;border-radius:14px;box-shadow:0 10px 30px rgba(15,23,42,.25);padding:14px 16px}
+#painel h2{margin:0 0 6px;font-size:.95rem;font-weight:800}
+#painel dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:.82rem}
+#painel dt{color:var(--mut);font-weight:700}
+#painel dd{margin:0;font-weight:600}
+#painel .fonte{margin-top:8px;font-size:.72rem;color:var(--mut)}
+#painel.min dl,#painel.min .fonte{display:none}
+#aviso{position:fixed;inset:62px 0 0 0;display:none;place-items:center;z-index:950;background:#f1f5f9;padding:20px;text-align:center}
+#aviso.on{display:grid}
+#aviso div{max-width:460px;background:#fff;border-radius:16px;padding:24px;box-shadow:0 10px 30px rgba(15,23,42,.12)}
+#aviso b{display:block;font-size:1.05rem;margin-bottom:6px}
+.leaflet-popup-content{font:13px/1.45 Manrope,system-ui,sans-serif;margin:12px 14px}
+.leaflet-popup-content b{font-size:.9rem}
+.leaflet-popup-content a{color:var(--verde2);font-weight:700}
+@media(max-width:640px){#topo .sec{display:none}#topo p{display:none}.btn{padding:0 10px}}
+</style>
+</head>
+<body>
+<header id="topo">
+  <div class="ico">🗺️</div>
+  <div class="txt"><h1 id="t-nome">Carregando imóvel…</h1><p id="t-sub">SIB de Alto Valor · parcelas certificadas no SIGEF/INCRA</p></div>
+  <button class="btn kml" id="b-kml" type="button" disabled>⬇ Baixar KML</button>
+  <button class="btn sec" id="b-geo" type="button" disabled>GeoJSON</button>
+</header>
+<div id="mapa" role="region" aria-label="Mapa do imóvel"></div>
+<section id="painel" aria-live="polite"><h2 id="p-tit">Imóvel</h2><dl id="p-dl"></dl><div class="fonte">Fonte: SIGEF/INCRA (Geoportal INCRA), dados de 14/12/2026. Imagem: Esri.</div></section>
+<div id="aviso"><div><b id="a-tit">Imóvel não encontrado no SIGEF</b><span id="a-txt">Este SNCR não tem parcela certificada na base do SIGEF consultada.</span></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+  const q = new URLSearchParams(location.search);
+  const sncr = (q.get('sncr') || '').replace(/\D/g, '');
+  const uf = (q.get('uf') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2);
+  const nomeQ = q.get('nome') || '';
+  const munQ = q.get('mun') || '';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const fmtHa = n => Number(n || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 4}) + ' ha';
+  const fmtSncr = s => s.length === 13 ? `${s.slice(0,3)}.${s.slice(3,6)}.${s.slice(6,9)}.${s.slice(9,12)}-${s.slice(12)}` : s;
+  const titulo = nomeQ || ('Imóvel SNCR ' + fmtSncr(sncr));
+  $('t-nome').textContent = titulo;
+  $('t-sub').textContent = [munQ && uf ? `${munQ}/${uf}` : uf, sncr ? 'SNCR ' + fmtSncr(sncr) : ''].filter(Boolean).join(' · ');
+  document.title = titulo + ' — Mapa do imóvel';
+
+  const map = L.map('mapa', {zoomControl: true}).setView([-14, -52], 4);
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19, attribution: 'Imagens © Esri, Maxar, Earthstar Geographics'
+  }).addTo(map);
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {maxZoom: 19, opacity: .8}).addTo(map);
+
+  function aviso(tit, txt){ $('a-tit').textContent = tit; $('a-txt').textContent = txt; $('aviso').classList.add('on'); $('painel').style.display = 'none'; }
+
+  function kmlCoords(ring){ return ring.map(p => `${p[0]},${p[1]},0`).join(' '); }
+  function kmlGeom(g){
+    const polys = g.type === 'MultiPolygon' ? g.coordinates : [g.coordinates];
+    return '<MultiGeometry>' + polys.map(p =>
+      '<Polygon><outerBoundaryIs><LinearRing><coordinates>' + kmlCoords(p[0]) + '</coordinates></LinearRing></outerBoundaryIs>' +
+      p.slice(1).map(h => '<innerBoundaryIs><LinearRing><coordinates>' + kmlCoords(h) + '</coordinates></LinearRing></innerBoundaryIs>').join('') +
+      '</Polygon>').join('') + '</MultiGeometry>';
+  }
+  function baixar(nome, tipo, texto){
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([texto], {type: tipo}));
+    a.download = nome; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  const arquivoBase = (titulo + '_' + sncr).normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 80) || 'imovel';
+
+  if (!sncr || !uf){ aviso('Link incompleto', 'Abra o mapa pelo painel SIB de Alto Valor, clicando no município do imóvel.'); }
+  else fetch('parcelas/' + uf + '.json', {cache: 'no-cache'})
+    .then(r => { if (!r.ok) throw new Error('UF'); return r.json(); })
+    .then(base => {
+      const feats = (base.imoveis && base.imoveis[sncr]) || [];
+      if (!feats.length){ aviso('Imóvel não encontrado no SIGEF', 'O SNCR ' + fmtSncr(sncr) + ' não tem parcela certificada na base do SIGEF consultada (Geoportal INCRA). Pode ser imóvel ainda não certificado, certificado antes do SIGEF ou com outro código.'); return; }
+      const fc = {type: 'FeatureCollection', features: feats.map(f => ({type: 'Feature', properties: {
+        nome: f.n, area_ha: f.a, matricula: f.m, cns: f.c, situacao: f.s, parcela_codigo: f.p, sncr: fmtSncr(sncr)}, geometry: f.g}))};
+      const area = feats.reduce((s, f) => s + (+f.a || 0), 0);
+      const lay = L.geoJSON(fc, {
+        style: {color: '#fbc02d', weight: 3, fillColor: '#ffffff', fillOpacity: .18},
+        onEachFeature: (f, l) => {
+          const p = f.properties;
+          l.bindPopup(`<b>${esc(p.nome || 'Parcela')}</b><br>Área: ${esc(fmtHa(p.area_ha))}<br>Matrícula: ${esc(p.matricula || '—')}${p.cns ? ' (CNS ' + esc(p.cns) + ')' : ''}<br>Situação no SIGEF: ${esc(p.situacao || '—')}<br><a href="https://sigef.incra.gov.br/geo/parcela/detalhe/${encodeURIComponent(p.parcela_codigo)}/" target="_blank" rel="noopener">Abrir parcela no SIGEF</a>`);
+          l.on('mouseover', () => l.setStyle({weight: 5})); l.on('mouseout', () => l.setStyle({weight: 3}));
+        }
+      }).addTo(map);
+      map.fitBounds(lay.getBounds(), {padding: [30, 30], maxZoom: 17});
+      $('p-tit').textContent = titulo;
+      $('p-dl').innerHTML = [
+        ['Município', munQ && uf ? `${munQ}/${uf}` : uf],
+        ['SNCR', fmtSncr(sncr)],
+        ['Parcelas', String(feats.length)],
+        ['Área no SIGEF', fmtHa(area)]
+      ].map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+      const kml = '<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>' + esc(titulo) + '</name>' +
+        '<Style id="p"><LineStyle><color>ff2dc0fb</color><width>3</width></LineStyle><PolyStyle><color>33ffffff</color></PolyStyle></Style>' +
+        fc.features.map(f => { const p = f.properties; return '<Placemark><name>' + esc(p.nome || p.parcela_codigo) + '</name><styleUrl>#p</styleUrl><description><![CDATA[' +
+          'SNCR: ' + p.sncr + '<br>Área: ' + fmtHa(p.area_ha) + '<br>Matrícula: ' + (p.matricula || '—') + '<br>Situação: ' + (p.situacao || '—') +
+          '<br>Código da parcela: ' + p.parcela_codigo + ']]></description>' + kmlGeom(f.geometry) + '</Placemark>'; }).join('') +
+        '</Document></kml>';
+      $('b-kml').disabled = false; $('b-geo').disabled = false;
+      $('b-kml').onclick = () => baixar(arquivoBase + '.kml', 'application/vnd.google-earth.kml+xml', kml);
+      $('b-geo').onclick = () => baixar(arquivoBase + '.geojson', 'application/geo+json', JSON.stringify(fc));
+    })
+    .catch(() => aviso('Não foi possível carregar o mapa', 'Verifique a conexão e tente de novo.'));
+
+  $('painel').addEventListener('click', e => { if (e.target.closest('h2')) $('painel').classList.toggle('min'); });
+}
+</script>
+</body>
+</html>
