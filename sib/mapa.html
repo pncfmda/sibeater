@@ -23,13 +23,19 @@ html,body{margin:0;height:100%;background:#f1f5f9;color:var(--txt);font:15px/1.4
 .btn.sec{background:rgba(255,255,255,.16);color:#fff}
 .btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #mapa{position:fixed;inset:62px 0 0 0}
+#links{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#links a{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:0 10px;border-radius:9px;background:#f1f5f9;border:1px solid var(--borda);color:var(--txt);font-size:.78rem;font-weight:800;text-decoration:none}
+#links a:hover{background:#dcfce7;border-color:#86efac}
+.leaflet-control-layers{font:600 13px/1.4 Manrope,system-ui,sans-serif;border-radius:10px!important}
+.leaflet-control-layers-base label{padding:3px 2px}
+.dt-img{font-size:.72rem;color:var(--mut);margin-top:6px}
 #painel{position:fixed;left:12px;bottom:12px;z-index:900;width:min(360px,calc(100% - 24px));max-height:45vh;overflow:auto;background:#fff;border-radius:14px;box-shadow:0 10px 30px rgba(15,23,42,.25);padding:14px 16px}
 #painel h2{margin:0 0 6px;font-size:.95rem;font-weight:800}
 #painel dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:.82rem}
 #painel dt{color:var(--mut);font-weight:700}
 #painel dd{margin:0;font-weight:600}
 #painel .fonte{margin-top:8px;font-size:.72rem;color:var(--mut)}
-#painel.min dl,#painel.min .fonte{display:none}
+#painel.min dl,#painel.min .fonte,#painel.min #links,#painel.min .dt-img{display:none}
 #aviso{position:fixed;inset:62px 0 0 0;display:none;place-items:center;z-index:950;background:#f1f5f9;padding:20px;text-align:center}
 #aviso.on{display:grid}
 #aviso div{max-width:460px;background:#fff;border-radius:16px;padding:24px;box-shadow:0 10px 30px rgba(15,23,42,.12)}
@@ -48,7 +54,7 @@ html,body{margin:0;height:100%;background:#f1f5f9;color:var(--txt);font:15px/1.4
   <button class="btn sec" id="b-geo" type="button" disabled>GeoJSON</button>
 </header>
 <div id="mapa" role="region" aria-label="Mapa do imóvel"></div>
-<section id="painel" aria-live="polite"><h2 id="p-tit">Imóvel</h2><dl id="p-dl"></dl><div class="fonte">Fonte: SIGEF/INCRA (Geoportal INCRA), dados de 14/12/2026. Imagem: Esri.</div></section>
+<section id="painel" aria-live="polite"><h2 id="p-tit">Imóvel</h2><dl id="p-dl"></dl><div id="links"></div><div class="dt-img" id="dt-img">Fundo: imagem de detalhe (Esri) — pode ser antiga. Troque para "Sentinel-2 2024" no canto superior direito do mapa.</div><div class="fonte">Fonte das parcelas: SIGEF/INCRA (Geoportal INCRA), dados de 14/12/2026.</div></section>
 <div id="aviso"><div><b id="a-tit">Imóvel não encontrado no SIGEF</b><span id="a-txt">Este SNCR não tem parcela certificada na base do SIGEF consultada.</span></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
@@ -68,10 +74,25 @@ html,body{margin:0;height:100%;background:#f1f5f9;color:var(--txt);font:15px/1.4
   document.title = titulo + ' — Mapa do imóvel';
 
   const map = L.map('mapa', {zoomControl: true}).setView([-14, -52], 4);
-  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+  const fundoEsri = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
     maxZoom: 19, attribution: 'Imagens © Esri, Maxar, Earthstar Geographics'
-  }).addTo(map);
-  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {maxZoom: 19, opacity: .8}).addTo(map);
+  });
+  const fundoS2 = L.tileLayer('https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg', {
+    maxZoom: 19, maxNativeZoom: 14,
+    attribution: '<a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless - https://s2maps.eu</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)'
+  });
+  const rotulos = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {maxZoom: 19, opacity: .8});
+  fundoEsri.addTo(map); rotulos.addTo(map);
+  L.control.layers({
+    'Detalhe (Esri) — mais nítida, pode ser antiga': fundoEsri,
+    'Sentinel-2 2024 — mais recente, 10 m': fundoS2
+  }, {'Nomes de cidades e limites': rotulos}, {collapsed: false, position: 'topright'}).addTo(map);
+  map.on('baselayerchange', e => {
+    $('dt-img').textContent = e.layer === fundoS2
+      ? 'Fundo: mosaico Sentinel-2 de 2024 (10 m por pixel): mostra uso do solo recente, mas não detalhes como casas e cercas.'
+      : 'Fundo: imagem de detalhe (Esri) — mais nítida, mas a data varia por região e pode ser antiga.';
+  });
+  if (window.matchMedia('(max-width:640px)').matches) document.querySelector('.leaflet-control-layers').classList.remove('leaflet-control-layers-expanded');
 
   function aviso(tit, txt){ $('a-tit').textContent = tit; $('a-txt').textContent = txt; $('aviso').classList.add('on'); $('painel').style.display = 'none'; }
 
@@ -109,6 +130,16 @@ html,body{margin:0;height:100%;background:#f1f5f9;color:var(--txt);font:15px/1.4
         }
       }).addTo(map);
       map.fitBounds(lay.getBounds(), {padding: [30, 30], maxZoom: 17});
+      const bb = lay.getBounds(), c = bb.getCenter();
+      const spanM = Math.max(bb.getNorth() - bb.getSouth(), (bb.getEast() - bb.getWest()) * Math.cos(c.lat * Math.PI / 180)) * 111000;
+      const dist = Math.max(800, Math.round(spanM * 2.2));
+      const lat = c.lat.toFixed(6), lng = c.lng.toFixed(6);
+      const zoomCop = Math.max(9, Math.min(15, map.getBoundsZoom(bb) - 1));
+      const lk = [
+        ['🌍 Abrir no Google Earth', `https://earth.google.com/web/@${lat},${lng},0a,${dist}d,35y,0h,0t,0r`],
+        ['🛰️ Imagens recentes (Copernicus)', `https://browser.dataspace.copernicus.eu/?zoom=${zoomCop}&lat=${lat}&lng=${lng}&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR&demSource3D=%22MAPZEN%22&cloudCoverage=30`]
+      ];
+      $('links').innerHTML = lk.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('');
       $('p-tit').textContent = titulo;
       $('p-dl').innerHTML = [
         ['Município', munQ && uf ? `${munQ}/${uf}` : uf],
