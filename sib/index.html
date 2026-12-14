@@ -257,6 +257,11 @@ select.input{
 }
 .rank-meta{display:flex;flex-wrap:wrap;gap:.4rem .7rem;font-size:.72rem;font-weight:600;color:var(--text-muted);}
 .rank-meta span{display:inline-flex;align-items:center;gap:.3rem;}
+.rank-meta a.mapa-link{display:inline-flex;align-items:center;gap:.3rem;color:#15803d;font-weight:700;text-decoration:underline;text-underline-offset:2px;border-radius:6px;padding:.05rem .2rem;margin:-.05rem -.2rem;}
+.rank-meta a.mapa-link:hover{background:#dcfce7;color:#166534;}
+.rank-meta a.mapa-link:focus-visible{outline:2px solid #16a34a;outline-offset:2px;}
+.fzp-mapa{display:inline-flex;align-items:center;gap:.35rem;margin-top:.5rem;padding:.4rem .75rem;border-radius:999px;background:#dcfce7;color:#166534;font-size:.78rem;font-weight:800;text-decoration:none;}
+.fzp-mapa:hover{background:#bbf7d0;}
 .rank-meta .sncr-tag{
   font-family:var(--font-mono);padding:.1rem .5rem;border-radius:6px;
   background:rgba(37,99,235,.10);color:#1D4ED8;font-size:.66rem;font-weight:700;
@@ -724,6 +729,18 @@ select.input{
      ============================================================ */
   let allRows = [];
   let allImoveis = [];
+
+  /* Mapas públicos (uMap) por imóvel, indexados pelo SNCR só com dígitos — arquivo mapas.json ao lado desta página */
+  let MAPAS = {};
+  function mapaUrl(sncr){
+    const k = String(sncr || '').replace(/\D/g, '');
+    const u = k && MAPAS[k];
+    return (typeof u === 'string' && /^https:\/\/umap\.openstreetmap\.fr\//.test(u)) ? u : '';
+  }
+  fetch('mapas.json', {cache: 'no-cache'})
+    .then(r => r.ok ? r.json() : {})
+    .then(j => { MAPAS = (j && j.mapas) || {}; try { if (allImoveis.length) renderLista(); } catch(e){} })
+    .catch(() => {});
   let filteredImoveis = [];
   let currentPage = 1;
   let pageSize = 50;
@@ -1305,7 +1322,9 @@ select.input{
             <div class="rank-info">
               <div class="rank-name" title="${escapeAttr(g.nome)}">${escapeAttr(g.nome)}</div>
               <div class="rank-meta">
-                <span>📍 ${escapeAttr(loc)}</span>
+                ${mapaUrl(g.sncr)
+                  ? `<a class="mapa-link" href="${escapeAttr(mapaUrl(g.sncr))}" target="_blank" rel="noopener" title="Abrir mapa público do imóvel (parcelas do SIGEF sobre imagem de satélite)">📍 ${escapeAttr(loc)} 🗺️</a>`
+                  : `<span>📍 ${escapeAttr(loc)}</span>`}
                 ${sncrTxt}
                 <span class="financeira-tag">💼 Etapa Financeira</span>
                 <span>👥 ${g.beneficiarios} beneficiário${g.beneficiarios===1?'':'s'}</span>
@@ -1371,6 +1390,7 @@ select.input{
      EVENTOS DA LISTA
      ============================================================ */
   rankList.addEventListener('click', (e) => {
+    if (e.target.closest('a.mapa-link')) { e.stopPropagation(); return; }
     const btn = e.target.closest('[data-action]');
     const item = e.target.closest('.rank-item');
     if (!item) return;
@@ -1437,6 +1457,14 @@ select.input{
     const loc = [g.municipio, g.uf].filter(v => v && v !== 'Não informado' && v !== 'N/D').join(' / ') || '—';
     $('fzp-title').textContent = g.nome;
     $('fzp-sub').textContent = `${loc} ${g.sncr ? '· SNCR ' + g.sncr : ''}`;
+    const urlMapa = mapaUrl(g.sncr);
+    if (urlMapa){
+      const a = document.createElement('a');
+      a.className = 'fzp-mapa'; a.href = urlMapa; a.target = '_blank'; a.rel = 'noopener';
+      a.textContent = '🗺️ Abrir mapa público do imóvel';
+      $('fzp-sub').appendChild(document.createElement('br'));
+      $('fzp-sub').appendChild(a);
+    }
 
     const pos = filteredImoveis.findIndex(x => x.key === key) + 1;
     const posTxt = pos > 0 ? `#${pos} no ranking` : 'fora do ranking atual';
