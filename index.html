@@ -4615,9 +4615,9 @@ function altLoteModal(id){
     let sv=b.sibValor;
     if(total.checked&&N(b.sibValor)){const d=its.reduce((t,x)=>t+N(x.valor),0)-antes.itens.reduce((t,x)=>t+N(x.valor),0);sv=rem2(N(b.sibValor)+d)}
     const depois=projSnap(sv,its),L=projDiff(antes,depois);
-    if(gravar&&L.length){b.sibItens=its;b.sibValor=sv;
+    if(gravar&&L.length){const d=S.benef[b.id];d.sibItens=its;d.sibValor=sv;
       rmIds.forEach(rid=>linesOf(b.id).forEach(l=>{if((l.itens||[]).includes(rid)){S.lib[l.id].itens=S.lib[l.id].itens.filter(x=>x!==rid);persist('lib',l.id)}}));
-      b.hist=[...(b.hist||[]),{tipo:'Alteração do projeto',data:dt.value,dataAprov:ap.value,obs:mot.value.trim(),mudancas:L,antes,depois,lote:true}];persist('benef',b.id)}
+      d.hist=[...(d.hist||[]),{tipo:'Alteração do projeto',data:dt.value,dataAprov:ap.value,obs:mot.value.trim(),mudancas:L,antes,depois,lote:true}];persist('benef',b.id)}
     return L};
   function refresh(){remBox2();const o=ops(),m=marc();
     if(!m.length||!(o.add.length+o.alt.length+o.rem.length)){prev.textContent=m.length?'Preencha ao menos uma alteração.':'Marque ao menos um beneficiário.';return}
