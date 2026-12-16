@@ -63,7 +63,8 @@ html,body{margin:0;height:100%;background:#f1f5f9;color:var(--txt);font:15px/1.4
 <script>
 {
   const q = new URLSearchParams(location.search);
-  const sncr = (q.get('sncr') || '').replace(/\D/g, '');
+  const sncrs = (q.get('sncr') || '').split(/[,;\s]+/).map(x => x.replace(/\D/g, '')).filter(Boolean);
+  const sncr = sncrs[0] || '';
   const uf = (q.get('uf') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2);
   const nomeQ = q.get('nome') || '';
   const munQ = q.get('mun') || '';
@@ -71,9 +72,10 @@ html,body{margin:0;height:100%;background:#f1f5f9;color:var(--txt);font:15px/1.4
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const fmtHa = n => Number(n || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 4}) + ' ha';
   const fmtSncr = s => s.length === 13 ? `${s.slice(0,3)}.${s.slice(3,6)}.${s.slice(6,9)}.${s.slice(9,12)}-${s.slice(12)}` : s;
-  const titulo = nomeQ || ('Imóvel SNCR ' + fmtSncr(sncr));
+  const sncrTxt = sncrs.map(fmtSncr).join(' · ');
+  const titulo = nomeQ || ('Imóvel SNCR ' + sncrTxt);
   $('t-nome').textContent = titulo;
-  $('t-sub').textContent = [munQ && uf ? `${munQ}/${uf}` : uf, sncr ? 'SNCR ' + fmtSncr(sncr) : ''].filter(Boolean).join(' · ');
+  $('t-sub').textContent = [munQ && uf ? `${munQ}/${uf}` : uf, sncr ? 'SNCR ' + sncrTxt : ''].filter(Boolean).join(' · ');
   document.title = titulo + ' — Mapa do imóvel';
 
   const map = L.map('mapa', {zoomControl: true}).setView([-14, -52], 4);
@@ -126,10 +128,10 @@ html,body{margin:0;height:100%;background:#f1f5f9;color:var(--txt);font:15px/1.4
   else fetch('parcelas/' + uf + '.json', {cache: 'no-cache'})
     .then(r => { if (!r.ok) throw new Error('UF'); return r.json(); })
     .then(base => {
-      const feats = (base.imoveis && base.imoveis[sncr]) || [];
-      if (!feats.length){ aviso('Imóvel não encontrado no SIGEF', 'O SNCR ' + fmtSncr(sncr) + ' não tem parcela certificada na base do SIGEF consultada (Geoportal INCRA). Pode ser imóvel ainda não certificado, certificado antes do SIGEF ou com outro código.'); return; }
+      const feats = sncrs.flatMap(k => ((base.imoveis && base.imoveis[k]) || []).map(f => Object.assign({_s: k}, f)));
+      if (!feats.length){ aviso('Imóvel não encontrado no SIGEF', 'O SNCR ' + sncrTxt + ' não tem parcela certificada na base do SIGEF consultada (Geoportal INCRA). Pode ser imóvel ainda não certificado, certificado antes do SIGEF ou com outro código.'); return; }
       const fc = {type: 'FeatureCollection', features: feats.map(f => ({type: 'Feature', properties: {
-        nome: f.n, area_ha: f.a, matricula: f.m, cns: f.c, situacao: f.s, parcela_codigo: f.p, sncr: fmtSncr(sncr)}, geometry: f.g}))};
+        nome: f.n, area_ha: f.a, matricula: f.m, cns: f.c, situacao: f.s, parcela_codigo: f.p, sncr: fmtSncr(f._s)}, geometry: f.g}))};
       const area = feats.reduce((s, f) => s + (+f.a || 0), 0);
       const lay = L.geoJSON(fc, {
         style: {color: '#fbc02d', weight: 3, fillColor: '#ffffff', fillOpacity: .18},
@@ -155,7 +157,7 @@ html,body{margin:0;height:100%;background:#f1f5f9;color:var(--txt);font:15px/1.4
       $('p-tit').textContent = titulo;
       $('p-dl').innerHTML = [
         ['Município', munQ && uf ? `${munQ}/${uf}` : uf],
-        ['SNCR', fmtSncr(sncr)],
+        ['SNCR', sncrTxt],
         ['Parcelas', String(feats.length)],
         ['Área no SIGEF', fmtHa(area)]
       ].map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
