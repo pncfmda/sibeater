@@ -2979,7 +2979,7 @@ function x13Comp(id,k){
     const fab=h('button',{type:'button',class:'x13-fab','aria-label':'Lote',onclick:go(sibk?'lib':'pag')});fab.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'+'<span>Lote</span>';
     const ban=h('div',{class:'x13-lote'},x13el('<span class="x13-lico">'+ico+'</span>'),
       h('div',{class:'x13-ltx'},h('b',{text:sibk?'Liberação de SIB':'Autorização de pagamento de ATER'}),h('span',{text:(sibk?'Itens, liberações e planilha do SIB em uma só janela.':'Cronograma, autorizações e planilha em um só lugar.')+(nl?' · '+nl+' lote'+(nl>1?'s':'')+' já feito'+(nl>1?'s':'')+' (dá para desfazer).':'')})),
-      h('div',{class:'x13-lact'},main,anx));
+      h('div',{class:'x13-lact'},main,(sibk&&!ui.ro)?h('button',{type:'button',class:'x13-lbtn x13-lbtn2','data-keep':'0',onclick:()=>{ui.mod=k;altLoteModal(id)},text:'Alterar projeto em lote'}):null,anx));
     sec.append(ban,fab)}
   let L=[];try{L=r13Linhas([id],{comp:new Set([ck])})}catch(e){}
   const by={};L.forEach(r=>(by[r.bid]=by[r.bid]||[]).push(r));
@@ -4572,6 +4572,79 @@ function altSalvar(bid){
   btn.addEventListener('click',()=>{if(!c.ok()){toast('Informe a data da alteração e a data da aprovação pela UTE.');return}
     b.hist=[...(b.hist||[]),{tipo:'Alteração do projeto',data:c.dt.value,dataAprov:c.ap.value,obs:c.ob.value.trim(),mudancas:L,antes,depois}];persist('benef',bid);fim()});
   openModal('Registrar alteração do projeto',h('div',{class:'mbody'},h('p',{class:'hint2',text:'Mudanças a registrar:'}),h('ul',{class:'hlist'},...L.map(x=>h('li',{text:x}))),...c.nodes('Data da alteração'),h('div',{class:'mrow mfoot'},btn)));
+}
+/* alteração do projeto do SIB em lote: itens novos, itens alterados e itens removidos, para vários beneficiários, com data, aprovação da UTE e motivo (grava o histórico de cada um) */
+function altLoteModal(id){
+  if(ui.ro||!S.imoveis[id])return;
+  const bs=benAt(id).filter(b=>!b.subst);
+  if(!bs.length){toast('Este imóvel não tem beneficiários vigentes.');return}
+  const ck={},fmtV=t=>{const v=pvBR(t);return v==null?'':v.toLocaleString('pt-BR',{minimumFractionDigits:2})};
+  const lista=h('div',{class:'repl',style:'max-height:200px;overflow:auto;border:1px solid #dbe4e0;border-radius:8px;padding:6px 10px'});
+  const todos=h('input',{type:'checkbox'});todos.checked=true;
+  const nSel=()=>bs.filter(b=>ck[b.id].checked).length;
+  const cont=h('small',{class:'hint2'});
+  bs.forEach(b=>{const c=h('input',{type:'checkbox'});c.checked=true;ck[b.id]=c;c.addEventListener('change',()=>{todos.checked=bs.every(x=>ck[x.id].checked);cont.textContent=nSel()+' de '+bs.length+' marcados';refresh()});
+    lista.append(h('label',{class:'inl'},c,h('span',null,h('b',{text:b.nome||'(sem nome)'}),h('small',{class:'hint2',text:(b.cpf?' · CPF '+cpfF(b.cpf):'')+' · '+(itensOf(b).length)+' item(ns)'}))))});
+  todos.addEventListener('change',()=>{bs.forEach(b=>{ck[b.id].checked=todos.checked});cont.textContent=nSel()+' de '+bs.length+' marcados';refresh()});
+  cont.textContent=bs.length+' de '+bs.length+' marcados';
+  const marc=()=>bs.filter(b=>ck[b.id].checked);
+  const descs=()=>{const m=new Map();marc().forEach(b=>itensOf(b).forEach(x=>{const k=norm(x.desc).trim();if(k&&!m.has(k))m.set(k,x.desc)}));return [...m]};
+  const novos=h('div'),alts=h('div'),rems=h('div');
+  const inp=(ph,cls)=>h('input',{type:'text',placeholder:ph,'aria-label':ph,class:cls||'',style:'min-width:0;flex:1 1 140px'});
+  const novoRow=()=>{const d=inp('Descrição do item novo'),e=inp('Especificação / quantidade'),v=inp('Valor (R$)','num');v.inputMode='decimal';v.style.flex='0 1 120px';v.addEventListener('change',()=>{v.value=fmtV(v.value)});
+    const x=h('button',{type:'button',class:'btn small',text:'✕','aria-label':'Tirar esta linha',onclick:()=>{row.remove();refresh()}});
+    const row=h('div',{style:'display:flex;gap:6px;flex-wrap:wrap;margin:4px 0',_r:1},d,e,v,x);row._f={d,e,v};[d,v].forEach(i=>i.addEventListener('input',refresh));novos.append(row)};
+  const altRow=()=>{const sel=h('select',{'aria-label':'Item a alterar',style:'flex:1 1 160px'},h('option',{value:'',text:'— item existente —'}),...descs().map(([k,t])=>h('option',{value:k,text:t})));
+    const nn=inp('Novo nome (opcional)'),nv=inp('Novo valor (opcional)','num');nv.inputMode='decimal';nv.style.flex='0 1 130px';nv.addEventListener('change',()=>{nv.value=fmtV(nv.value)});
+    const x=h('button',{type:'button',class:'btn small',text:'✕','aria-label':'Tirar esta linha',onclick:()=>{row.remove();refresh()}});
+    const row=h('div',{style:'display:flex;gap:6px;flex-wrap:wrap;margin:4px 0'},sel,nn,nv,x);row._f={sel,nn,nv};[sel,nn,nv].forEach(i=>i.addEventListener('input',refresh));alts.append(row)};
+  const total=h('input',{type:'checkbox'});total.checked=true;
+  const prev=h('div',{class:'hint2',style:'margin-top:6px'});
+  const dt=h('input',{type:'date',value:iso(new Date()),'aria-label':'Data da alteração'}),ap=h('input',{type:'date','aria-label':'Data da aprovação pela UTE'});
+  const mot=h('textarea',{rows:3,placeholder:'Por que o projeto está sendo alterado? (ex.: troca de item, redução de valor, solicitação do beneficiário)','aria-label':'Motivo da alteração',style:'width:100%'});
+  const remBox=()=>{const sel=new Set([...rems.querySelectorAll('input:checked')].map(i=>i.value));rems.replaceChildren(...(descs().length?descs().map(([k,t])=>{const c=h('input',{type:'checkbox',value:k});c.checked=sel.has(k);c.addEventListener('change',refresh);return h('label',{class:'inl'},c,h('span',{text:t}))}):[h('small',{class:'hint2',text:'Nenhum item contratado nos beneficiários marcados.'})]))};
+  const ops=()=>{const add=[...novos.children].map(r=>({d:r._f.d.value.trim(),e:r._f.e.value.trim(),v:pvBR(r._f.v.value)})).filter(x=>x.d);
+    const alt=[...alts.children].map(r=>({k:r._f.sel.value,nn:r._f.nn.value.trim(),nv:r._f.nv.value.trim()===''?undefined:pvBR(r._f.nv.value)})).filter(x=>x.k&&(x.nn||x.nv!==undefined));
+    const rem=[...rems.querySelectorAll('input:checked')].map(i=>i.value);return {add,alt,rem}};
+  const aplicar=(b,o,gravar)=>{
+    const antes=projSnap(b.sibValor,b.sibItens);let its=JSON.parse(JSON.stringify(b.sibItens||[]));
+    const rmIds=[];
+    o.rem.forEach(k=>{its=its.filter(x=>{if(norm(x.desc).trim()===k){rmIds.push(x.id);return false}return true})});
+    o.alt.forEach(a=>{its.forEach(x=>{if(norm(x.desc).trim()===a.k){if(a.nn)x.desc=a.nn;if(a.nv!==undefined)x.valor=a.nv}})});
+    o.add.forEach(a=>{if(!its.some(x=>norm(x.desc).trim()===norm(a.d).trim()))its.push({id:uid(),desc:a.d,espec:a.e,valor:a.v})});
+    let sv=b.sibValor;
+    if(total.checked&&N(b.sibValor)){const d=its.reduce((t,x)=>t+N(x.valor),0)-antes.itens.reduce((t,x)=>t+N(x.valor),0);sv=rem2(N(b.sibValor)+d)}
+    const depois=projSnap(sv,its),L=projDiff(antes,depois);
+    if(gravar&&L.length){b.sibItens=its;b.sibValor=sv;
+      rmIds.forEach(rid=>linesOf(b.id).forEach(l=>{if((l.itens||[]).includes(rid)){S.lib[l.id].itens=S.lib[l.id].itens.filter(x=>x!==rid);persist('lib',l.id)}}));
+      b.hist=[...(b.hist||[]),{tipo:'Alteração do projeto',data:dt.value,dataAprov:ap.value,obs:mot.value.trim(),mudancas:L,antes,depois,lote:true}];persist('benef',b.id)}
+    return L};
+  function refresh(){remBox2();const o=ops(),m=marc();
+    if(!m.length||!(o.add.length+o.alt.length+o.rem.length)){prev.textContent=m.length?'Preencha ao menos uma alteração.':'Marque ao menos um beneficiário.';return}
+    let n=0,sem=0;m.forEach(b=>{const L=aplicar(b,o,false);if(L.length)n++;else sem++});
+    prev.textContent='Vai alterar o projeto de '+n+(n===1?' beneficiário':' beneficiários')+(sem?' ('+sem+' sem mudança: já tinham o item ou não têm o item a alterar/remover).':'.')}
+  let remKey='';function remBox2(){const k=descs().map(x=>x[0]).join('|');if(k!==remKey){remKey=k;remBox();[...alts.children].forEach(r=>{const cur=r._f.sel.value;r._f.sel.replaceChildren(h('option',{value:'',text:'— item existente —'}),...descs().map(([kk,t])=>h('option',{value:kk,text:t})));r._f.sel.value=cur})}}
+  const go_=h('button',{class:'btn primary keepbtn',type:'button',text:'Registrar alteração do projeto'});
+  go_.addEventListener('click',()=>{const o=ops(),m=marc();
+    if(!m.length){toast('Marque ao menos um beneficiário.');return}
+    if(!(o.add.length+o.alt.length+o.rem.length)){toast('Informe ao menos um item novo, uma alteração ou uma remoção.');return}
+    if(!dt.value||!ap.value){toast('Informe a data da alteração e a data da aprovação pela UTE.');return}
+    if(!mot.value.trim()){toast('Escreva o motivo da alteração (quando e por quê).');return}
+    let n=0;m.forEach(b=>{if(aplicar(b,o,true).length)n++});
+    if(!n){toast('Nenhuma mudança a registrar nos beneficiários marcados.');return}
+    flushNow();closeModal();render();toast('Projeto alterado em '+n+(n===1?' beneficiário':' beneficiários')+'. O histórico de cada um registra a data, a aprovação da UTE e o motivo.')});
+  const sec=t=>h('h4',{style:'margin:14px 0 4px',text:t});
+  novoRow();altRow();remBox2();
+  openModal('Alterar projeto do SIB em lote',h('div',{class:'mbody lote'},
+    h('p',{class:'hint2',text:'Aplica a mesma alteração de projeto a vários beneficiários do imóvel e registra no histórico de cada um (exige a aprovação da UTE).'}),
+    h('label',{class:'inl'},todos,h('b',{text:'Todos os beneficiários'})),cont,lista,
+    sec('Itens novos'),novos,h('button',{type:'button',class:'btn small',text:'+ Outro item novo',onclick:()=>{novoRow()}}),
+    sec('Alterar itens existentes (nome ou valor)'),alts,h('button',{type:'button',class:'btn small',text:'+ Outra alteração',onclick:()=>{altRow()}}),
+    sec('Remover itens'),rems,
+    h('label',{class:'inl',style:'margin-top:10px'},total,h('span',{text:'Somar a variação dos itens ao “Total SIB contratado” de cada beneficiário (quando o total estiver preenchido)'})),
+    sec('Quando e por quê'),h('div',{class:'mrow'},h('label',null,'Data da alteração',dt),h('label',null,'Aprovado pela UTE em',ap)),h('label',{style:'display:block'},'Motivo',mot),
+    prev,h('div',{class:'mrow mfoot'},go_)));
+  refresh();
 }
 function antBlock(d){
   const o=S.benef[d.id];if(!o)return null;const sib=ui.mod==='sib',x={...o,id:d.id},c=sib?sibBen(x):aterBen(x);
