@@ -5620,11 +5620,12 @@ function cpfDup(bid,d){if(d.length!==11)return null;for(const k of Object.keys(S
 function imvRepetidos(){const m=new Map();sorted('imoveis').forEach(i=>{const k=(i.uf||'')+'|'+norm(i.nome).trim()+'|'+norm(i.municipio).trim();if(!norm(i.nome).trim()||/^novo im/.test(norm(i.nome).trim()))return;if(!m.has(k))m.set(k,[]);m.get(k).push(i)});return [...m.values()].filter(g=>g.length>1)}
 function uniaoModal(id){
   const im=S.imoveis[id];if(!im)return;
-  const unDe=x=>(sess.unOf&&sess.unOf[x])||(S.imoveis[x]||{}).un||'';
-  const cand=sorted('imoveis').filter(o=>o.id!==id&&o.uf===im.uf&&(!sess.admin||unDe(o.id)===unDe(id)));
+  const unDe=x=>(sess.unOf&&sess.unOf[x])||(S.imoveis[x]||{}).un||'UTE';
+  const mesmoUn=o=>unDe(o.id)===unDe(id);
+  const cand=sorted('imoveis').filter(o=>o.id!==id&&o.uf===im.uf&&(sess.admin||mesmoUn(o)));
   const same=o=>norm(o.nome).trim()===norm(im.nome).trim()&&norm(o.municipio).trim()===norm(im.municipio).trim();
   cand.sort((a,b)=>(same(b)?1:0)-(same(a)?1:0)||String(a.nome||'').localeCompare(String(b.nome||''),'pt-BR'));
-  if(!cand.length){toast('Não há outro imóvel neste estado para unir.');return}
+  if(!cand.length){const outra=sorted('imoveis').some(o=>o.id!==id&&o.uf===im.uf&&!mesmoUn(o)&&norm(o.nome).trim()===norm(im.nome).trim());toast(outra?'O outro cadastro deste imóvel está em outra unidade ('+'UTE/UGE'+'). A união entre unidades só pode ser feita pelo administrador; sua unidade não pode excluir o cadastro da outra.':'Não há outro imóvel da sua unidade neste estado para unir.');return}
   const sel=h('select',{'aria-label':'Imóvel a unir','data-keep':'1'},...cand.map(o=>h('option',{value:o.id,text:(same(o)?'★ ':'')+(o.nome||'(sem nome)')+' · '+(o.municipio||'–')+' · SNCR '+(sncrsOf(o).join(' / ')||'—')})));
   const info=h('div',{class:'x13-sub',style:'margin:10px 0'}),ck=h('input',{type:'checkbox',id:'ck-uniao'}),go_=h('button',{class:'btn primary',type:'button',text:'Unir imóveis',disabled:true});
   const desc=()=>{const oid=sel.value,o=S.imoveis[oid]||{};const nb=benOf(oid).length||Object.values(S.benef).filter(b=>b.imovelId===oid).length;info.textContent='Beneficiários, liberações, autorizações e dados do cadastro “'+(o.nome||'')+'” (SNCR '+(sncrsOf(o).join(' / ')||'—')+') passam para “'+(im.nome||'')+'”, que ficará com os SNCR: '+[...new Set(sncrsOf(im).concat(sncrsOf(o)))].join(' · ')+'. Beneficiários a transferir: '+nb+'.'};
@@ -6182,11 +6183,15 @@ function lecEstado(ufPre){
   let grupos=[],diag='';const cfgBox=h('div'),todasEt=h('input',{type:'checkbox'});
   const ufDe=r=>UFS_TODAS.find(x=>ehUf(r.uf,x))||'';
   const chave=r=>sncrD(r.sncr)||('n:'+norm(r.imovel)+'|'+norm(r.municipio));
-  const achar=g=>sorted('imoveis').find(i=>(g.sncr&&sncrD(i.sncr)===sncrD(g.sncr))||(norm(i.nome)&&norm(i.nome)===norm(g.imovel)&&norm(i.municipio)===norm(g.municipio)));
+  const gSn=g=>[g.sncr].concat(g.sncrX||[]).map(sncrD).filter(Boolean);
+  const achar=g=>sorted('imoveis').find(i=>(gSn(g).length&&sncrsOf(i).some(x=>gSn(g).includes(sncrD(x))))||(norm(i.nome)&&norm(i.nome)===norm(g.imovel)&&norm(i.municipio)===norm(g.municipio)));
   const fq=h('input',{type:'search',placeholder:'Filtrar por imóvel, município, SNCR, beneficiário ou CPF','aria-label':'Filtrar'}),fe=h('select',{'aria-label':'Estado'}),fm=h('select',{'aria-label':'Município'});
   const incSem=h('input',{type:'checkbox'}),lbSem=h('label',{class:'inl',style:'display:none'},incSem,'Incluir os sem estado identificado'),fs=h('select',{'aria-label':'Situação'},h('option',{value:'',text:'Todos (novos e já cadastrados)'}),h('option',{value:'novo',text:'Só os novos'}),h('option',{value:'cad',text:'Só os já cadastrados'})),fbar=h('div',{class:'mrow',style:'display:none'},fs,fm,fq,lbSem);incSem.addEventListener('change',()=>draw());
   const vis=()=>{const q=norm(fq.value),qd=sncrD(fq.value),u=fe.value,m=fm.value;return grupos.filter(g=>(g.uf===sel.value||(g.semuf&&incSem.checked))&&(!m||g.municipio===m)&&(!fs.value||(fs.value==='novo')===!(achar(g)||bloq(g)))&&(!q||norm(g.imovel+' '+g.municipio+' '+g.ater).includes(q)||(qd.length>=3&&sncrD(g.sncr).includes(qd))||g.rows.some(r=>norm(r.nome).includes(q)||(qd.length>=3&&String(r.cpf).includes(qd)))))};
   const bloq=g=>!achar(g)&&!!sncrOutro(g.sncr);
+  const parKey=g=>(g.uf||'?')+'|'+norm(g.imovel).trim()+'|'+norm(g.municipio).trim();
+  const parDe=g=>{if(!norm(g.imovel).trim()||!sncrD(g.sncr))return null;const k=parKey(g);return grupos.find(x=>x!==g&&parKey(x)===k&&sncrD(x.sncr)&&!gSn(g).includes(sncrD(x.sncr)))||null};
+  const unirGrupos=(a,b)=>{a.rows=a.rows.concat(b.rows);a.sncrX=[...new Set((a.sncrX||[]).concat([b.sncr],b.sncrX||[]).filter(x=>x&&sncrD(x)!==sncrD(a.sncr)))];a.sel=a.sel||b.sel;a.ater=a.ater||b.ater;grupos=grupos.filter(x=>x!==b);toast('Unidos: um imóvel com dois SNCR ('+gSn(a).map(x=>x).join(' · ')+'). Selecione e importe.');draw()};
   const pode=g=>perm.includes(g.uf||sel.value)&&!bloq(g);
   const cnt=()=>{const n=grupos.filter(g=>g.sel).length;imp.textContent=sess.admin&&n===1?'Revisar e incluir este imóvel':(sess.admin?'Incluir ':'Importar ')+n+(n===1?' imóvel':' imóveis');imp.disabled=!n};
   const imp=h('button',{class:'btn primary keepbtn',type:'button',text:'Importar',onclick:async()=>{
@@ -6196,8 +6201,9 @@ function lecEstado(ufPre){
     if(sess.admin){imp.disabled=true;imp.textContent='Abrindo imóveis…';const ex=grupos.filter(g=>g.sel&&pode(g)).map(achar).filter(Boolean);const rs=await Promise.all(ex.map(i=>hydrate(i.id)));const er=rs.find(r=>r!==true);if(er){imp.disabled=false;cnt();toast(String(er));return}}
     grupos.filter(g=>g.sel&&pode(g)).forEach(g=>{
       let im=achar(g),id=im&&im.id;
-      if(!id){id=addDoc('imoveis',{nome:g.imovel||'Imóvel sem nome',municipio:g.municipio||'',uf:g.uf||sel.value,aEnt:g.ater||'',sncr:g.sncr||'',...(sess.admin?{un:unB.value}:{})});if(sess.admin){sess.stOf=sess.stOf||{};sess.stOf[id]=sel.value;(sess.unOf=sess.unOf||{})[id]=unB.value}ni++}else at++;
+      if(!id){id=addDoc('imoveis',{nome:g.imovel||'Imóvel sem nome',municipio:g.municipio||'',uf:g.uf||sel.value,aEnt:g.ater||'',sncr:g.sncr||'',...(g.sncrX&&g.sncrX.length?{sncrX:g.sncrX}:{}),...(sess.admin?{un:unB.value}:{})});if(sess.admin){sess.stOf=sess.stOf||{};sess.stOf[id]=sel.value;(sess.unOf=sess.unOf||{})[id]=unB.value}ni++}else at++;
       const imv=S.imoveis[id];if(!imv.sncr&&g.sncr){imv.sncr=g.sncr;persist('imoveis',id)}
+      {const ja=sncrsOf(imv).map(sncrD),nv=(g.sncrX||[]).filter(x=>x&&!ja.includes(sncrD(x)));if(nv.length){imv.sncrX=[...new Set((Array.isArray(imv.sncrX)?imv.sncrX:[]).concat(nv))];persist('imoveis',id)}}
       g.rows.forEach(r=>{let b=benOf(id).find(x=>cpfD(x.cpf)===r.cpf);let bid=b&&b.id;if(!bid){if(cpfDup('',r.cpf)){dupl++;return}bid=addDoc('benef',blankBenef(id));nb++}lecPreencher(bid,r,false)})});
     closeModal();flushNow();render();toast(ni+' imóvel(is) novo(s), '+at+' já existente(s) completado(s), '+nb+' beneficiário(s) incluído(s)'+(dupl?'; '+dupl+' ignorado(s) por já existirem em outro imóvel':'')+'. Confira os dados.')}});
   const draw=()=>{
@@ -6205,9 +6211,10 @@ function lecEstado(ufPre){
     const V=vis();
     const tb=h('table',{class:'lec-tab'},h('thead',null,h('tr',null,['','UF','Imóvel','Município','SNCR','Benef.','Itens SIB','Situação'].map(t=>h('th',{text:t})))),
       h('tbody',null,V.map(g=>{const cb=h('input',{type:'checkbox','aria-label':'Importar '+g.imovel});cb.checked=!!g.sel;cb.disabled=!pode(g);cb.addEventListener('change',()=>{g.sel=cb.checked;cnt()});
-        const ex=achar(g);return h('tr',null,h('td',null,cb),h('td',{text:g.uf||'?'}),h('td',{text:g.imovel||'(sem nome)',style:'font-weight:600'}),h('td',{text:g.municipio||'–'}),h('td',{text:g.sncr||'–'}),h('td',{text:String(g.rows.length)}),h('td',{text:String(g.rows.reduce((a,x)=>a+((x.itens||[]).length),0)||'–')}),h('td',null,h('span',{class:'pill '+(bloq(g)?'warn':!pode(g)?'mute':ex?'info':'ok'),text:bloq(g)?'Já cadastrado no perfil: '+sncrOutro(g.sncr).un+(sncrOutro(g.sncr).n?' ('+sncrOutro(g.sncr).n+')':''):!pode(g)?'Fora do seu acesso':ex?'Já cadastrado: completa':'Novo'})))})));
+        const ex=achar(g);return h('tr',null,h('td',null,cb),h('td',{text:g.uf||'?'}),h('td',{text:g.imovel||'(sem nome)',style:'font-weight:600'}),h('td',{text:g.municipio||'–'}),h('td',{text:[g.sncr].concat(g.sncrX||[]).filter(Boolean).join(' · ')||'–'}),h('td',{text:String(g.rows.length)}),h('td',{text:String(g.rows.reduce((a,x)=>a+((x.itens||[]).length),0)||'–')}),h('td',null,h('span',{class:'pill '+(bloq(g)?'warn':!pode(g)?'mute':ex?'info':'ok'),text:bloq(g)?'Já cadastrado no perfil: '+sncrOutro(g.sncr).un+(sncrOutro(g.sncr).n?' ('+sncrOutro(g.sncr).n+')':''):!pode(g)?'Fora do seu acesso':ex?'Já cadastrado: completa':'Novo'}),(()=>{const o=parDe(g);return o?h('button',{class:'btn small keepbtn',type:'button',style:'margin-left:6px',title:'Mesmo imóvel e município com outro SNCR ('+o.sncr+'): unir em um só imóvel com dois SNCR',text:'Unir com SNCR '+o.sncr,onclick:()=>unirGrupos(g,o)}):null})()))})));
     const P=V.filter(pode),todos=h('input',{type:'checkbox'});todos.checked=P.length>0&&P.every(g=>g.sel);todos.addEventListener('change',()=>{P.forEach(g=>g.sel=todos.checked);draw()});
-    out.replaceChildren(h('p',{class:'hint2',text:V.length+' de '+grupos.length+' imóveis · '+diag}),h('div',{class:'mrow mfoot lec-top'},h('label',{class:'inl'},todos,'Selecionar todos os listados'),imp),h('div',{class:'scroll lec-scroll'},tb));cnt()};
+    const nPar=V.filter(g=>parDe(g)).length;
+    out.replaceChildren(h('p',{class:'hint2',text:V.length+' de '+grupos.length+' imóveis · '+diag}),nPar?h('p',{class:'hint2',style:'background:#fff7e0;border:1px solid #f0d58a;border-radius:8px;padding:8px 10px;color:#6b4e00'},h('b',{text:'Mesmo imóvel e município com dois SNCR: '}),'em '+nPar+' linha(s) da lista. Use o botão “Unir com SNCR …” para juntar em um só imóvel (os dois SNCR ficam no cadastro).'):null,h('div',{class:'mrow mfoot lec-top'},h('label',{class:'inl'},todos,'Selecionar todos os listados'),imp),h('div',{class:'scroll lec-scroll'},tb));cnt()};
   const refil=()=>draw();fq.addEventListener('input',refil);fm.addEventListener('change',refil);fs.addEventListener('change',()=>{grupos.forEach(g=>{if(fs.value&&(fs.value==='novo')===!!(achar(g)||bloq(g))&&g.sel)g.sel=false});refil()});
   const mont=()=>{const ms=[...new Set(grupos.filter(g=>g.uf===sel.value).map(g=>g.municipio).filter(Boolean))].sort(),atual=fm.value;fm.replaceChildren(h('option',{value:'',text:'Todos os municípios'}),...ms.map(m=>h('option',{value:m,text:m})));fm.value=ms.includes(atual)?atual:''};
   busca.addEventListener('click',async()=>{
