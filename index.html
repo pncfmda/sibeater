@@ -2723,8 +2723,9 @@ const MAPIM_BASE='https://pncfmda.github.io/sibeater/sib/';
 const MAPIM={sig:null,uf:{},ready:null};
 const mapaD=v=>String(v||'').replace(/\D/g,'');
 function mapaInit(){if(MAPIM.ready)return MAPIM.ready;MAPIM.ready=fetch(MAPIM_BASE+'mapas.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).then(j=>{MAPIM.sig=new Set((j&&j.sigef)||[]);try{if(typeof fillList==='function')fillList()}catch(e){}try{render()}catch(e){}}).catch(()=>{MAPIM.sig=new Set()});return MAPIM.ready}
-function mapaTem(im){const k=mapaD(im&&im.sncr);return !!(k&&MAPIM.sig&&MAPIM.sig.has(k)&&im.uf)}
-function mapaUrl(im){const p=new URLSearchParams({sncr:mapaD(im.sncr),uf:String(im.uf||'').toUpperCase(),nome:im.nome||'',mun:im.municipio||''});return MAPIM_BASE+'mapa.html?'+p.toString()}
+const mapaKs=im=>sncrsOf(im).map(mapaD).filter(Boolean);
+function mapaTem(im){return !!(im&&im.uf&&MAPIM.sig&&mapaKs(im).some(k=>MAPIM.sig.has(k)))}
+function mapaUrl(im){const p=new URLSearchParams({sncr:mapaKs(im).join(','),uf:String(im.uf||'').toUpperCase(),nome:im.nome||'',mun:im.municipio||''});return MAPIM_BASE+'mapa.html?'+p.toString()}
 function mapaUF(uf){uf=String(uf||'').toUpperCase();if(!MAPIM.uf[uf])MAPIM.uf[uf]=fetch(MAPIM_BASE+'parcelas/'+uf+'.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{imoveis:{}}).catch(()=>({imoveis:{}}));return MAPIM.uf[uf]}
 function x13Mapa(id){
   const im=S.imoveis[id],sec=h('section',{class:'blk x13-card x13-mapa'});
@@ -2800,7 +2801,7 @@ function x13Head(id){
   const rmb=el.querySelector('[data-x=rem]');if(rmb)rmb.addEventListener('click',()=>{Promise.resolve(hydrate(id)).then(r=>{if(r===true)remModal(id);else toast(String(r||'Não foi possível abrir o imóvel.'))})});
   const dd=el.querySelector('[data-x=dados]');if(dd)dd.addEventListener('click',()=>x13Tab('dados'));
   const mb=el.querySelector('[data-x=mapa]');if(mb)mb.addEventListener('click',()=>x13Tab('mapa'));
-  const sg=el.querySelector('[data-x=sigef]');if(sg)mapaUF(im.uf).then(b=>{const f=((b&&b.imoveis)||{})[mapaD(im.sncr)]||[];if(!f.length)return;const ha=f.reduce((s,x)=>s+(+x.a||0),0);sg.innerHTML=x13i('tick',13)+'SIGEF: '+f.length+(f.length===1?' parcela':' parcelas')+' · '+ha.toLocaleString('pt-BR',{maximumFractionDigits:2})+' ha'});
+  const sg=el.querySelector('[data-x=sigef]');if(sg)mapaUF(im.uf).then(b=>{const f=mapaKs(im).flatMap(k=>((b&&b.imoveis)||{})[k]||[]);if(!f.length)return;const ha=f.reduce((s,x)=>s+(+x.a||0),0);sg.innerHTML=x13i('tick',13)+'SIGEF: '+f.length+(f.length===1?' parcela':' parcelas')+' · '+ha.toLocaleString('pt-BR',{maximumFractionDigits:2})+' ha'});
   return el;
 }
 function x13Fluxo(c,m,a,dark){
