@@ -3215,7 +3215,7 @@ function r13Det(d,L,comps,o={}){
       Object.values(fut).forEach(a=>{if(a.length<2){out.push(...a);return}const sm=a.reduce((s,x)=>s+x.prev,0);out.push({...a[0],item:a.length+' parcelas futuras: '+sh(a[0])+' a '+sh(a[a.length-1]),prev:sm,real:0,saldo:sm,prazo:'',dApr:'',of:'',dat:'',st:'Período futuro'})});R=out.sort(r13Sort)}
     if(k==='ini'){th=['Beneficiário','Item','Destinatário','Data registrada','Contratado','Situação'];tr=R.map(r=>[r.ben,r.item,r.dest||'–',r.dat?fmtD(r.dat):'sem data',brl(r.prev),'Contratado']);right=[4];tr.push(['Total','','','',brl(t.prev),''])}
     else if(k==='sib'){th=['Beneficiário','Itens','Solicitação','Liberação','Ofício','Valor','Liberado','Falta liberar','Comprovado','Situação'];tr=R.map(r=>[r.ben,r.item,r.ref?fmtD(r.ref):'–',r.dat?fmtD(r.dat):'–',r.of||'–',brl(r.prev),brl(r.real),brl(r.saldo),brl(r.compr||0),r.st]);right=[5,6,7,8];tr.push(['Total','','','','',brl(t.prev),brl(t.real),brl(t.saldo),brl(R.reduce((s,r)=>s+(r.compr||0),0)),''])}
-    else{th=['Beneficiário','Item','Prazo','Aprovação UTE','Ofício','Autorização','Previsto','Autorizado','A autorizar','Situação'];tr=R.map(r=>[r.ben,r.item,r.prazo?fmtD(r.prazo):'–',r.dApr?fmtD(r.dApr):'–',r.of||'–',r.dat?fmtD(r.dat):'–',brl(r.prev),brl(r.real),brl(r.saldo),r.st]);right=[6,7,8];tr.push(['Total','','','','','',brl(t.prev),brl(t.real),brl(t.saldo),''])}
+    else{th=['Beneficiário','Item','Prazo','Autorização UTE/UGE','Ofício','Autorização','Previsto','Autorizado','A autorizar','Situação'];tr=R.map(r=>[r.ben,r.item,r.prazo?fmtD(r.prazo):'–',r.dApr?fmtD(r.dApr):'–',r.of||'–',r.dat?fmtD(r.dat):'–',brl(r.prev),brl(r.real),brl(r.saldo),r.st]);right=[6,7,8];tr.push(['Total','','','','','',brl(t.prev),brl(t.real),brl(t.saldo),''])}
     d.append(psec(R13C[k]+' · lançamentos ('+R.length+')'),ptbl(th,tr,{right,tot:true}))});
 }
 function r13Ficha(id,f,bid){
@@ -4536,9 +4536,9 @@ function rowActs(editing,o){
   return h('div',{class:'bacts'},o.copy?icoBtn('copy',o.copyLabel||'Replicar para todos os beneficiários',o.copy):null,bBtn('edit','Editar','',o.edit),ex);
 }
 /* ============ substituições e alterações (histórico) ============
-   Regra: EDITAR corrige e não grava histórico; ALTERAR (projeto) ou SUBSTITUIR (beneficiário, entidade) grava e exige aprovação da UTE. */
+   Regra: EDITAR corrige e não grava histórico; ALTERAR (projeto) ou SUBSTITUIR (beneficiário, entidade) grava e exige autorização da Unidade Estadual (UTE/UGE). */
 function histEntry(e){
-  return h('div',{class:'hent'},h('div',{class:'hh'},h('b',{text:e.tipo}),h('span',{text:' · em '+fmtD(e.data)+' · aprovado pela UTE em '+fmtD(e.dataAprov)})),
+  return h('div',{class:'hent'},h('div',{class:'hh'},h('b',{text:e.tipo}),h('span',{text:' · em '+fmtD(e.data)+' · autorizado pela Unidade Estadual (UTE/UGE) em '+fmtD(e.dataAprov)})),
     (e.mudancas&&e.mudancas.length)?h('ul',null,...e.mudancas.map(x=>h('li',{text:x}))):null,
     e.obs?h('div',{class:'hobs',text:'Observação: '+e.obs}):null);
 }
@@ -4559,21 +4559,21 @@ function projDiff(a,d){
   if(a.total!==d.total)L.push('Total SIB contratado: '+brl(a.total)+' → '+brl(d.total));
   return L;
 }
-function aprovCampos(){   // campos comuns: data do ato, aprovação da UTE (obrigatória) e observação
-  const dt=h('input',{type:'date',value:iso(new Date()),'aria-label':'Data'}),ap=h('input',{type:'date','aria-label':'Data da aprovação pela UTE'}),ob=h('textarea',{rows:2,placeholder:'Motivo ou observação (opcional)','aria-label':'Observação'});
+function aprovCampos(){   // campos comuns: data do ato, autorização da Unidade Estadual (UTE/UGE) (obrigatória) e observação
+  const dt=h('input',{type:'date',value:iso(new Date()),'aria-label':'Data'}),ap=h('input',{type:'date','aria-label':'Data da autorização da Unidade Estadual (UTE/UGE)'}),ob=h('textarea',{rows:2,placeholder:'Motivo ou observação (opcional)','aria-label':'Observação'});
   const ok=()=>dt.value&&ap.value;
-  return {dt,ap,ob,ok,nodes:(rot)=>[h('div',{class:'mrow'},h('label',null,rot,dt),h('label',null,'Aprovado pela UTE em',ap)),h('label',{style:'display:block'},'Observação',ob)]};
+  return {dt,ap,ob,ok,nodes:(rot)=>[h('div',{class:'mrow'},h('label',null,rot,dt),h('label',null,'Autorizado pela Unidade Estadual (UTE/UGE) em',ap)),h('label',{style:'display:block'},'Observação',ob)]};
 }
 function altSalvar(bid){
   const b=S.benef[bid],antes=projSnap(ui.snap['V'+bid],ui.snap['I'+bid]),depois=projSnap(b.sibValor,b.sibItens),L=projDiff(antes,depois);
   const fim=()=>{ui.editI.delete(bid);ui.altP.delete(bid);delete ui.snap['I'+bid];delete ui.snap['V'+bid];flushNow();closeModal();render()};
   if(!L.length){toast('Nenhuma mudança no projeto; nada a registrar.');fim();return}
   const c=aprovCampos(),btn=h('button',{class:'btn primary keepbtn',type:'button',text:'Registrar alteração e salvar'});
-  btn.addEventListener('click',()=>{if(!c.ok()){toast('Informe a data da alteração e a data da aprovação pela UTE.');return}
+  btn.addEventListener('click',()=>{if(!c.ok()){toast('Informe a data da alteração e a data da autorização da Unidade Estadual (UTE/UGE).');return}
     b.hist=[...(b.hist||[]),{tipo:'Alteração do projeto',data:c.dt.value,dataAprov:c.ap.value,obs:c.ob.value.trim(),mudancas:L,antes,depois}];persist('benef',bid);fim()});
   openModal('Registrar alteração do projeto',h('div',{class:'mbody'},h('p',{class:'hint2',text:'Mudanças a registrar:'}),h('ul',{class:'hlist'},...L.map(x=>h('li',{text:x}))),...c.nodes('Data da alteração'),h('div',{class:'mrow mfoot'},btn)));
 }
-/* alteração do projeto do SIB em lote: itens novos, itens alterados e itens removidos, para vários beneficiários, com data, aprovação da UTE e motivo (grava o histórico de cada um) */
+/* alteração do projeto do SIB em lote: itens novos, itens alterados e itens removidos, para vários beneficiários, com data, autorização da Unidade Estadual (UTE/UGE) e motivo (grava o histórico de cada um) */
 function altLoteModal(id){
   if(ui.ro||!S.imoveis[id])return;
   const bs=benAt(id).filter(b=>!b.subst);
@@ -4600,7 +4600,7 @@ function altLoteModal(id){
     const row=h('div',{style:'display:flex;gap:6px;flex-wrap:wrap;margin:4px 0'},sel,nn,nv,x);row._f={sel,nn,nv};[sel,nn,nv].forEach(i=>i.addEventListener('input',refresh));alts.append(row)};
   const total=h('input',{type:'checkbox'});total.checked=true;
   const prev=h('div',{class:'hint2',style:'margin-top:6px'});
-  const dt=h('input',{type:'date',value:iso(new Date()),'aria-label':'Data da alteração'}),ap=h('input',{type:'date','aria-label':'Data da aprovação pela UTE'});
+  const dt=h('input',{type:'date',value:iso(new Date()),'aria-label':'Data da alteração'}),ap=h('input',{type:'date','aria-label':'Data da autorização da Unidade Estadual (UTE/UGE)'});
   const mot=h('textarea',{rows:3,placeholder:'Por que o projeto está sendo alterado? (ex.: troca de item, redução de valor, solicitação do beneficiário)','aria-label':'Motivo da alteração',style:'width:100%'});
   const remBox=()=>{const sel=new Set([...rems.querySelectorAll('input:checked')].map(i=>i.value));rems.replaceChildren(...(descs().length?descs().map(([k,t])=>{const c=h('input',{type:'checkbox',value:k});c.checked=sel.has(k);c.addEventListener('change',refresh);return h('label',{class:'inl'},c,h('span',{text:t}))}):[h('small',{class:'hint2',text:'Nenhum item contratado nos beneficiários marcados.'})]))};
   const ops=()=>{const add=[...novos.children].map(r=>({d:r._f.d.value.trim(),e:r._f.e.value.trim(),v:pvBR(r._f.v.value)})).filter(x=>x.d);
@@ -4628,28 +4628,28 @@ function altLoteModal(id){
   go_.addEventListener('click',()=>{const o=ops(),m=marc();
     if(!m.length){toast('Marque ao menos um beneficiário.');return}
     if(!(o.add.length+o.alt.length+o.rem.length)){toast('Informe ao menos um item novo, uma alteração ou uma remoção.');return}
-    if(!dt.value||!ap.value){toast('Informe a data da alteração e a data da aprovação pela UTE.');return}
+    if(!dt.value||!ap.value){toast('Informe a data da alteração e a data da autorização da Unidade Estadual (UTE/UGE).');return}
     if(!mot.value.trim()){toast('Escreva o motivo da alteração (quando e por quê).');return}
     let n=0;m.forEach(b=>{if(aplicar(b,o,true).length)n++});
     if(!n){toast('Nenhuma mudança a registrar nos beneficiários marcados.');return}
-    flushNow();closeModal();render();toast('Projeto alterado em '+n+(n===1?' beneficiário':' beneficiários')+'. O histórico de cada um registra a data, a aprovação da UTE e o motivo.')});
+    flushNow();closeModal();render();toast('Projeto alterado em '+n+(n===1?' beneficiário':' beneficiários')+'. O histórico de cada um registra a data, a autorização da Unidade Estadual (UTE/UGE) e o motivo.')});
   const sec=t=>h('h4',{style:'margin:14px 0 4px',text:t});
   novoRow();altRow();remBox2();
   openModal('Alterar projeto do SIB em lote',h('div',{class:'mbody lote'},
-    h('p',{class:'hint2',text:'Aplica a mesma alteração de projeto a vários beneficiários do imóvel e registra no histórico de cada um (exige a aprovação da UTE).'}),
+    h('p',{class:'hint2',text:'Aplica a mesma alteração de projeto a vários beneficiários do imóvel e registra no histórico de cada um (exige a autorização da Unidade Estadual (UTE/UGE)).'}),
     h('label',{class:'inl'},todos,h('b',{text:'Todos os beneficiários'})),cont,lista,
     sec('Itens novos'),novos,h('button',{type:'button',class:'btn small',text:'+ Outro item novo',onclick:()=>{novoRow()}}),
     sec('Alterar itens existentes (nome ou valor)'),alts,h('button',{type:'button',class:'btn small',text:'+ Outra alteração',onclick:()=>{altRow()}}),
     sec('Remover itens'),rems,
     h('label',{class:'inl',style:'margin-top:10px'},total,h('span',{text:'Somar a variação dos itens ao “Total SIB contratado” de cada beneficiário (quando o total estiver preenchido)'})),
-    sec('Quando e por quê'),h('div',{class:'mrow'},h('label',null,'Data da alteração',dt),h('label',null,'Aprovado pela UTE em',ap)),h('label',{style:'display:block'},'Motivo',mot),
+    sec('Quando e por quê'),h('div',{class:'mrow'},h('label',null,'Data da alteração',dt),h('label',null,'Autorizado pela Unidade Estadual (UTE/UGE) em',ap)),h('label',{style:'display:block'},'Motivo',mot),
     prev,h('div',{class:'mrow mfoot'},go_)));
   refresh();
 }
 function antBlock(d){
   const o=S.benef[d.id];if(!o)return null;const sib=ui.mod==='sib',x={...o,id:d.id},c=sib?sibBen(x):aterBen(x);
   const it=sib?[['Contrato',fmtD(o.sibData)],['SIB contratado',brl(c.valor)],['Liberado',brl(c.lib)],['Comprovado',brl(c.comp)]]:[['Contratação',fmtD(o.aData)],['Total previsto',brl(c.total)],['Autorizado',brl(c.pago)],['Saldo',brl(c.saldo)]];
-  return h('details',{class:'antdet'},h('summary',{text:'Beneficiário anterior: '+(o.nome||'–')+(o.cpf?' · CPF '+cpfF(o.cpf):'')}),h('div',{class:'antgrid'},...it.map(([k,v])=>h('div',null,h('span',{class:'lab',text:k}),h('b',{text:v})))),h('p',{class:'hint2',text:'Substituído em '+fmtD(d.data)+', com aprovação da UTE em '+fmtD(d.dataAprov)+(d.obs?'. Motivo: '+d.obs:'')+'. Só o que já foi '+(sib?'liberado':'autorizado')+' a ele conta no total do imóvel.'}));
+  return h('details',{class:'antdet'},h('summary',{text:'Beneficiário anterior: '+(o.nome||'–')+(o.cpf?' · CPF '+cpfF(o.cpf):'')}),h('div',{class:'antgrid'},...it.map(([k,v])=>h('div',null,h('span',{class:'lab',text:k}),h('b',{text:v})))),h('p',{class:'hint2',text:'Substituído em '+fmtD(d.data)+', com autorização da Unidade Estadual (UTE/UGE) em '+fmtD(d.dataAprov)+(d.obs?'. Motivo: '+d.obs:'')+'. Só o que já foi '+(sib?'liberado':'autorizado')+' a ele conta no total do imóvel.'}));
 }
 /* data da contratação do imóvel: vale para todos os beneficiários vigentes, no SIB e na ATER */
 function dataContratoEl(id){
@@ -4688,8 +4688,8 @@ function replicaAterModal(bid){
 }
 function substBlock(b){
   const s=b.subst,d=b.substDe;
-  const info=s?h('div',{class:'hbadge bad'},h('b',{text:'Beneficiário substituído'}),' por '+(s.porNome||'novo beneficiário')+' em '+fmtD(s.data)+' · aprovado pela UTE em '+fmtD(s.dataAprov)+(s.obs?' · motivo: '+s.obs:'')+'. O contrato original continua registrado; no total do imóvel conta só o que já foi realizado.')
-    :d?h('div',{class:'hbadge info'},h('b',{text:'Substitui '+(d.nome||'beneficiário anterior')}),' desde '+fmtD(d.data)+' · aprovado pela UTE em '+fmtD(d.dataAprov)+(d.obs?' · motivo: '+d.obs:''),antBlock(d)):null;
+  const info=s?h('div',{class:'hbadge bad'},h('b',{text:'Beneficiário substituído'}),' por '+(s.porNome||'novo beneficiário')+' em '+fmtD(s.data)+' · autorizado pela Unidade Estadual (UTE/UGE) em '+fmtD(s.dataAprov)+(s.obs?' · motivo: '+s.obs:'')+'. O contrato original continua registrado; no total do imóvel conta só o que já foi realizado.')
+    :d?h('div',{class:'hbadge info'},h('b',{text:'Substitui '+(d.nome||'beneficiário anterior')}),' desde '+fmtD(d.data)+' · autorizado pela Unidade Estadual (UTE/UGE) em '+fmtD(d.dataAprov)+(d.obs?' · motivo: '+d.obs:''),antBlock(d)):null;
   return info?h('div',{class:'substbox'},info):null;   // o botão de substituir fica dentro dos campos (substHead)
 }
 function substModal(bid){
@@ -4697,14 +4697,14 @@ function substModal(bid){
   const cp=h('input',{type:'checkbox'});cp.checked=true;const c=aprovCampos(),btn=h('button',{class:'btn primary keepbtn',type:'button',text:'Registrar substituição'});
   btn.addEventListener('click',()=>{
     if(!nome.value.trim()){toast('Informe o nome do novo beneficiário.');return}
-    if(!c.ok()){toast('Informe a data da substituição e a data da aprovação pela UTE.');return}
+    if(!c.ok()){toast('Informe a data da substituição e a data da autorização da Unidade Estadual (UTE/UGE).');return}
     const nb=blankBenef(o.imovelId);nb.nome=tc(nome.value.trim());nb.cpf=cpfD(cpf.value);
     if(cp.checked){const k=cloneBenef(o,o.imovelId);['sibData','sibValor','sibItens','aData','aProj','aCap','aPer','aParc','aAd'].forEach(f=>{nb[f]=k[f]})}
     const nid=addDoc('benef',nb);
     S.benef[nid].substDe={id:bid,nome:o.nome||'',data:c.dt.value,dataAprov:c.ap.value,obs:c.ob.value.trim()};
     o.subst={porId:nid,porNome:nb.nome,data:c.dt.value,dataAprov:c.ap.value,obs:c.ob.value.trim()};
     persist('benef',bid);persist('benef',nid);ui.openB.add(nid);(ui.openA=ui.openA||new Set()).add(nid);flushNow();closeModal();render();toast('Substituição registrada. O beneficiário anterior foi mantido, com a indicação.')});
-  openModal('Substituir Beneficiário',h('div',{class:'mbody'},h('p',{class:'hint2',text:'O beneficiário atual '+(o.nome?'('+o.nome+') ':'')+'fica mantido no cadastro, marcado como substituído. A troca exige aprovação da UTE.'}),
+  openModal('Substituir Beneficiário',h('div',{class:'mbody'},h('p',{class:'hint2',text:'O beneficiário atual '+(o.nome?'('+o.nome+') ':'')+'fica mantido no cadastro, marcado como substituído. A troca exige autorização da Unidade Estadual (UTE/UGE).'}),
     h('div',{class:'mrow'},h('label',null,'Novo beneficiário',nome),h('label',null,'CPF',cpf)),...c.nodes('Data da substituição'),
     h('label',{class:'inl'},cp,'Levar para o novo os itens do SIB e o contrato de ATER do anterior (você pode ajustar depois)'),h('div',{class:'mrow mfoot'},btn)));
 }
@@ -4713,16 +4713,16 @@ function entModal(id){
   btn.addEventListener('click',()=>{
     if(!ent.value.trim()){toast('Informe a nova entidade de ATER.');return}
     if(cnpjD(cnp.value)&&!cnpjOk(cnpjD(cnp.value))){toast('Confira o CNPJ da nova entidade: os dígitos verificadores não batem.');return}
-    if(!c.ok()){toast('Informe a data da substituição e a data da aprovação pela UTE.');return}
+    if(!c.ok()){toast('Informe a data da substituição e a data da autorização da Unidade Estadual (UTE/UGE).');return}
     im.aEntHist=[...(im.aEntHist||[]),{ent:im.aEnt||'',cnpj:im.aCnpj||'',paraCnpj:cnpjD(cnp.value)?cnpjF(cnp.value):'',para:tc(ent.value.trim()),desde:im.aEntDesde||'',ate:c.dt.value,dataAprov:c.ap.value,obs:c.ob.value.trim()}];
     im.aEnt=tc(ent.value.trim());im.aCnpj=cnpjD(cnp.value)?cnpjF(cnp.value):'';im.aEntDesde=c.dt.value;persist('imoveis',id);flushNow();closeModal();render();toast('Substituição da entidade registrada.')});
-  openModal('Substituir Entidade de ATER',h('div',{class:'mbody'},h('p',{class:'hint2',text:'Entidade atual: '+(im.aEnt||'(não informada)')+'. A anterior fica guardada no histórico do imóvel. A troca exige aprovação da UTE.'}),
+  openModal('Substituir Entidade de ATER',h('div',{class:'mbody'},h('p',{class:'hint2',text:'Entidade atual: '+(im.aEnt||'(não informada)')+'. A anterior fica guardada no histórico do imóvel. A troca exige autorização da Unidade Estadual (UTE/UGE).'}),
     h('label',{style:'display:block'},'Nova entidade',ent),h('label',{style:'display:block'},'CNPJ da nova entidade',cnp),...c.nodes('Data da substituição'),h('div',{class:'mrow mfoot'},btn)));
 }
 function entHist(im){
   const L=(im.aEntHist||[]).slice().reverse();
   const vig=im.aEntDesde?h('span',{class:'hint2',text:'Em vigor desde '+fmtD(im.aEntDesde)}):null;
-  const hb=L.length?h('details',{class:'hbox'},h('summary',{text:'Entidades anteriores ('+L.length+')'}),...L.map(e=>h('div',{class:'hent'},h('div',{class:'hh'},h('b',{text:e.ent||'(não informada)'}),e.cnpj?h('span',{text:' · CNPJ '+e.cnpj}):null,h('span',{text:(e.desde?' · de '+fmtD(e.desde):'')+' · até '+fmtD(e.ate)})),h('div',{class:'hobs',text:'Substituída por '+(e.para||'nova entidade')+' · aprovado pela UTE em '+fmtD(e.dataAprov)+(e.obs?' · '+e.obs:'')})))):null;
+  const hb=L.length?h('details',{class:'hbox'},h('summary',{text:'Entidades anteriores ('+L.length+')'}),...L.map(e=>h('div',{class:'hent'},h('div',{class:'hh'},h('b',{text:e.ent||'(não informada)'}),e.cnpj?h('span',{text:' · CNPJ '+e.cnpj}):null,h('span',{text:(e.desde?' · de '+fmtD(e.desde):'')+' · até '+fmtD(e.ate)})),h('div',{class:'hobs',text:'Substituída por '+(e.para||'nova entidade')+' · autorizado pela Unidade Estadual (UTE/UGE) em '+fmtD(e.dataAprov)+(e.obs?' · '+e.obs:'')})))):null;
   return [vig,hb];
 }
 
@@ -4770,7 +4770,7 @@ function sibCard(b){
   const addIt=h('button',{class:'btn small',type:'button',text:'+ Adicionar item'});
   addIt.addEventListener('click',()=>{const bb=S.benef[bid];if(!ui.editI.has(bid))ui.snap['I'+bid]=JSON.parse(JSON.stringify(bb.sibItens||[]));bb.sibItens=bb.sibItens||[];bb.sibItens.push({id:uid(),desc:'',espec:'',valor:null});persist('benef',bid);ui.editI.add(bid);render();const ins=document.querySelectorAll('[data-bid="'+bid+'"] input.item');if(ins.length)ins[ins.length-1].focus()});
   foot.append(addIt);
-  if(eI)foot.append(icoBtn('save','Salvar itens',()=>{if(ui.altP.has(bid)){altSalvar(bid);return}ui.editI.delete(bid);delete ui.snap['I'+bid];flushNow();render()},'ok'),icoBtn('x','Cancelar edição dos itens',()=>{const sn=ui.snap['I'+bid];if(sn){S.benef[bid].sibItens=sn;persist('benef',bid)}if(ui.altP.has(bid)&&ui.snap['V'+bid]!==undefined){S.benef[bid].sibValor=ui.snap['V'+bid];persist('benef',bid)}delete ui.snap['I'+bid];delete ui.snap['V'+bid];ui.altP.delete(bid);ui.editI.delete(bid);render()}),h('span',{class:'hint2',text:ui.altP.has(bid)?'Alterando o projeto: ao salvar, as mudanças de itens e de valor serão registradas no histórico (com a aprovação da UTE).':'Edição para corrigir dados: não grava histórico. Para mudar o projeto, use “Alterar projeto”.'}));
+  if(eI)foot.append(icoBtn('save','Salvar itens',()=>{if(ui.altP.has(bid)){altSalvar(bid);return}ui.editI.delete(bid);delete ui.snap['I'+bid];flushNow();render()},'ok'),icoBtn('x','Cancelar edição dos itens',()=>{const sn=ui.snap['I'+bid];if(sn){S.benef[bid].sibItens=sn;persist('benef',bid)}if(ui.altP.has(bid)&&ui.snap['V'+bid]!==undefined){S.benef[bid].sibValor=ui.snap['V'+bid];persist('benef',bid)}delete ui.snap['I'+bid];delete ui.snap['V'+bid];ui.altP.delete(bid);ui.editI.delete(bid);render()}),h('span',{class:'hint2',text:ui.altP.has(bid)?'Alterando o projeto: ao salvar, as mudanças de itens e de valor serão registradas no histórico (com a autorização da Unidade Estadual (UTE/UGE)).':'Edição para corrigir dados: não grava histórico. Para mudar o projeto, use “Alterar projeto”.'}));
   else foot.append(h('button',{class:'btn small',type:'button',onclick:()=>{ui.snap['I'+bid]=JSON.parse(JSON.stringify(b.sibItens||[]));ui.editI.add(bid);render()}},'✎ Editar itens'),(ui.ro||b.subst)?'':h('button',{class:'btn small',type:'button',text:'Alterar projeto',onclick:()=>{ui.snap['I'+bid]=JSON.parse(JSON.stringify(b.sibItens||[]));ui.snap['V'+bid]=b.sibValor;ui.editI.add(bid);ui.altP.add(bid);render()}}));
   if(ui.ro)foot.replaceChildren();   // administrador só consulta
   const body=h('div',{class:'bcard','data-bid':bid},iniBloco(S.benef[bid].imovelId,b),substHead(head,b),substBlock(b),table(ths,[...rows,tot]),foot,histBlock(b),libsBlock(b));
@@ -4887,7 +4887,7 @@ function entBox(id,delBtn){
   const im=S.imoveis[id];
   const ent=h('div',{class:'ent-box'},h('label',null,h('span',{class:'lab',text:'1. Entidade de ATER'}),txtEl(im.aEnt,v=>{setField('imoveis',id,'aEnt',v)},{cls:'name',label:'Entidade de ATER',ph:'Nome da entidade contratada'})),
     h('label',{style:'min-width:min(240px,100%)'},h('span',{class:'lab',text:'CNPJ da entidade'}),(()=>{const ce=txtEl(cnpjF(im.aCnpj),v=>{const d=cnpjD(v);setField('imoveis',id,'aCnpj',d?cnpjF(d):'');if(d&&!cnpjOk(d))toast('Confira o CNPJ: os dígitos verificadores não batem.')},{label:'CNPJ da entidade',ph:'00.000.000/0000-00',type:'text'});ce.addEventListener('change',()=>{ce.value=cnpjF(ce.value)});return ce})()),
-    ui.ro?null:h('button',{class:'btn subst-btn',type:'button',title:'Registra a saída desta entidade e a entrada de outra, com aprovação da UTE',onclick:()=>entModal(id)},h('span',{'aria-hidden':'true',text:'⇄ '}),'Substituir Entidade'),delBtn?h('span',{class:'ent-del'},delBtn):null,...entHist(im));
+    ui.ro?null:h('button',{class:'btn subst-btn',type:'button',title:'Registra a saída desta entidade e a entrada de outra, com autorização da Unidade Estadual (UTE/UGE)',onclick:()=>entModal(id)},h('span',{'aria-hidden':'true',text:'⇄ '}),'Substituir Entidade'),delBtn?h('span',{class:'ent-del'},delBtn):null,...entHist(im));
   return ent;
 }
 function part1Ater(id,bs){
@@ -5429,7 +5429,7 @@ function visaoCompleta(id){
 function substHead(head,b){
   if(ui.ro||b.subst||!head)return head;
   head.append(h('div',{class:'bf bf-subst'},h('span',{class:'lab',text:'Troca de beneficiário'}),
-    h('button',{class:'btn subst-btn',type:'button',title:'Registra a saída deste beneficiário e a entrada de outro, com aprovação da UTE',onclick:()=>substModal(b.id)},h('span',{'aria-hidden':'true',text:'⇄ '}),'Substituir Beneficiário')));
+    h('button',{class:'btn subst-btn',type:'button',title:'Registra a saída deste beneficiário e a entrada de outro, com autorização da Unidade Estadual (UTE/UGE)',onclick:()=>substModal(b.id)},h('span',{'aria-hidden':'true',text:'⇄ '}),'Substituir Beneficiário')));
   return head;
 }
 
@@ -5924,7 +5924,7 @@ function evTxt(e){
 }
 function histPdf(d,evs){
   if(!evs.length)return;
-  d.append(psec('Histórico de substituições e alterações'),ptbl(['Tipo','Data','Aprovação da UTE','O que mudou','Observação'],evs.map(e=>[EV_TIPO[e.k],fmtD(e.d),fmtD(e.ap),evTxt(e),e.o||''])));
+  d.append(psec('Histórico de substituições e alterações'),ptbl(['Tipo','Data','Autorização da Unidade Estadual (UTE/UGE)','O que mudou','Observação'],evs.map(e=>[EV_TIPO[e.k],fmtD(e.d),fmtD(e.ap),evTxt(e),e.o||''])));
 }
 function substRows(ims){
   const R={B:[],E:[],P:[]};
@@ -5935,9 +5935,9 @@ function substRows(ims){
       else R.P.push([...loc,e.b||'–',fmtD(e.d),fmtD(e.ap),(e.m||[]).join('; '),e.o||'']);})});
   return R;
 }
-const SUBST_H={B:['UF','Imóvel','Município','Beneficiário anterior','Novo beneficiário','Data da substituição','Aprovação da UTE','Observação'],
-  E:['UF','Imóvel','Município','Entidade anterior','Nova entidade','Vigente desde','Substituída em','Aprovação da UTE','Observação'],
-  P:['UF','Imóvel','Município','Beneficiário','Data da alteração','Aprovação da UTE','O que mudou','Observação']};
+const SUBST_H={B:['UF','Imóvel','Município','Beneficiário anterior','Novo beneficiário','Data da substituição','Autorização da Unidade Estadual (UTE/UGE)','Observação'],
+  E:['UF','Imóvel','Município','Entidade anterior','Nova entidade','Vigente desde','Substituída em','Autorização da Unidade Estadual (UTE/UGE)','Observação'],
+  P:['UF','Imóvel','Município','Beneficiário','Data da alteração','Autorização da Unidade Estadual (UTE/UGE)','O que mudou','Observação']};
 const SUBST_T={B:'Substituição de beneficiário',E:'Substituição de entidade de ATER',P:'Alteração do projeto do SIB (itens e valores)'};
 function repSubst(ims,scopeTxt){
   const R=substRows(ims),d=docShell('Substituições e alterações',[scopeTxt,nowTxt()]);
@@ -5947,7 +5947,7 @@ function repSubst(ims,scopeTxt){
 function substSection(ims){
   const R=substRows(ims),tot=R.B.length+R.E.length+R.P.length;
   return h('section',{class:'blk'},h('h2',{text:'Substituições e alterações'}),
-    h('p',{class:'hint',text:'Registros de troca de beneficiário, de entidade de ATER e de alteração do projeto do SIB, todos com aprovação da UTE. '+tot+(tot===1?' registro':' registros')+' nos filtros atuais.'}),
+    h('p',{class:'hint',text:'Registros de troca de beneficiário, de entidade de ATER e de alteração do projeto do SIB, todos com autorização da Unidade Estadual (UTE/UGE). '+tot+(tot===1?' registro':' registros')+' nos filtros atuais.'}),
     h('div',{class:'rowtools keep'},h('button',{class:'btn',type:'button',text:'Relatório de substituições (PDF)',onclick:()=>printNode(repSubst(ims,fSummary()+' · '+ims.length+(ims.length===1?' imóvel':' imóveis')))})),
     ...['B','E','P'].map(k=>[h('h3',{class:'ps',text:SUBST_T[k]+' ('+R[k].length+')'}),R[k].length?table(SUBST_H[k].map(x=>[x]),R[k].map(r=>h('tr',null,r.map(c=>h('td',{text:c}))))):h('p',{class:'hint2',text:'Nenhum registro.'})]).flat());
 }
@@ -5958,7 +5958,7 @@ function repImovel(id){const sib=ui.mod==='sib',im=S.imoveis[id],bs=benOf(id),d=
     const L=inImv('lib',id);d.append(psec('Liberações e comprovação'),L.length?ptbl(['Beneficiário','Itens','Valor','Solicitação','Liberação','Ofício','Prestação','Parecer','Situação'],L.map(l=>{const b=S.benef[l.benefId]||{},c=sibLib(l);return [b.nome||'–',lineLabel(l),brl(c.valor),fmtD(l.dSol),fmtD(l.dLib),ofTxt(l),fmtD(l.dPrest),l.parecer||'–',c.status]}),{right:[2]}):h('p',{class:'pm',text:'Nenhuma liberação lançada.'}))}
   else{const g=imvAter(id);d.append(psec('Resumo'),ptbl(['Total previsto','Autorizado','Saldo a autorizar','Aprovado, a autorizar','Atrasados'],[[brl(g.total),brl(g.pago),brl(g.saldo),brl(g.apr),g.atr?g.atr+' · '+brl(g.vAtr):'–']],{right:[0,1,2,3]}));
     d.append(psec('Beneficiários'),ptbl(['Beneficiário','CPF','Contratação','Total previsto','Autorizado','Saldo','% autorizado','Fim do acompanhamento'],bs.map(b=>{const c=aterBen(b);return [b.nome||'–',b.cpf?cpfF(b.cpf):'—',fmtD(b.aData),brl(c.total),brl(c.pago),brl(c.saldo),pct(c.p),c.fim?c.fim.toLocaleDateString('pt-BR'):'–']}),{right:[3,4,5,6]}));
-    const P=inImv('pag',id);d.append(psec('Cronograma e autorizações'),P.length?ptbl(['Beneficiário','Item','Previsto','Prazo','Aprovação UTE','Ofício','Autorização','Autorizado','Situação'],P.map(p=>{const b=S.benef[p.benefId]||{},c=aterPag(p);return [b.nome||'–',p.item||'–',brl(c.prev),fmtD(p.prazo),fmtD(p.dApr),ofTxt(p),fmtD(p.dPag),brl(N(p.vPago)),c.status||'–']}),{right:[2,7]}):h('p',{class:'pm',text:'Nenhuma autorização lançada.'}))}
+    const P=inImv('pag',id);d.append(psec('Cronograma e autorizações'),P.length?ptbl(['Beneficiário','Item','Previsto','Prazo','Autorização UTE/UGE','Ofício','Autorização','Autorizado','Situação'],P.map(p=>{const b=S.benef[p.benefId]||{},c=aterPag(p);return [b.nome||'–',p.item||'–',brl(c.prev),fmtD(p.prazo),fmtD(p.dApr),ofTxt(p),fmtD(p.dPag),brl(N(p.vPago)),c.status||'–']}),{right:[2,7]}):h('p',{class:'pm',text:'Nenhuma autorização lançada.'}))}
   histPdf(d,histOf(id));
   return d;
 }
@@ -5967,7 +5967,7 @@ function repBenef(bid){const sib=ui.mod==='sib',b={...S.benef[bid],id:bid},im=S.
   if(sib){const c=sibBen(b);d.append(psec('Contrato'),ptbl(['Data do contrato','SIB contratado','Soma dos itens','Liberado','Comprovado','Falta liberar','Fim da carência'],[[fmtD(b.sibData),brl(c.valor),brl(c.itens),brl(c.lib),brl(c.comp),brl(c.saldo),c.fim?c.fim.toLocaleDateString('pt-BR'):'–']],{right:[1,2,3,4,5]}));
     const ls=linesOf(bid);d.append(psec('Itens contratados'),ptbl(['Item','Especificação','Valor','Situação','Solicitação','Liberação','Ofício','Prestação','Parecer'],itensOf(b).map(it=>{const l=ls.find(x=>(x.itens||[]).includes(it.id)),c=l?sibLib(l):null;return [it.desc||'–',it.espec||'–',brl(N(it.valor)),c?c.status:'Não solicitado',l?fmtD(l.dSol):'–',l?fmtD(l.dLib):'–',l?ofTxt(l):'–',l?fmtD(l.dPrest):'–',l&&l.parecer||'–']}),{right:[2]}))}
   else{const c=aterBen(b);d.append(psec('Contrato de ATER'),ptbl(['Contratação','Periodicidade','Projeto','Capacitação','Parcela','Total previsto','Autorizado','Saldo'],[[fmtD(b.aData),b.aPer==='anu'?'Anual':'Semestral',brl(N(b.aProj)),brl(N(b.aCap)),brl(N(b.aParc)),brl(c.total),brl(c.pago),brl(c.saldo)]],{right:[2,3,4,5,6,7]}));
-    const P=sorted('pag',x=>x.benefId===bid);d.append(psec('Autorizações de pagamento'),P.length?ptbl(['Item','Previsto','Prazo','Aprovação UTE','Ofício','Autorização','Autorizado','Situação'],P.map(p=>{const q=aterPag(p);return [p.item||'–',brl(q.prev),fmtD(p.prazo),fmtD(p.dApr),ofTxt(p),fmtD(p.dPag),brl(N(p.vPago)),q.status||'–']}),{right:[1,6]}):h('p',{class:'pm',text:'Nenhuma autorização lançada.'}))}
+    const P=sorted('pag',x=>x.benefId===bid);d.append(psec('Autorizações de pagamento'),P.length?ptbl(['Item','Previsto','Prazo','Autorização UTE/UGE','Ofício','Autorização','Autorizado','Situação'],P.map(p=>{const q=aterPag(p);return [p.item||'–',brl(q.prev),fmtD(p.prazo),fmtD(p.dApr),ofTxt(p),fmtD(p.dPag),brl(N(p.vPago)),q.status||'–']}),{right:[1,6]}):h('p',{class:'pm',text:'Nenhuma autorização lançada.'}))}
   histPdf(d,histOf(b.imovelId).filter(e=>(e.k==='B'&&(e.ai===bid||e.ni===bid))||(e.k==='P'&&e.bi===bid)));
   return d;
 }
